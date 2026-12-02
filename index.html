@@ -186,7 +186,7 @@
       height: 100vh; height: 100dvh;
     }
     #standModeOverlay.hidden, #standModeOverlay .hidden { display: none !important; }
-    .st-glow { position: absolute; border-radius: 50%; pointer-events: none; filter: blur(50px); }
+    .st-glow { position: absolute; border-radius: 50%; pointer-events: none; }
     .st-glow.g1 { width: 55vmax; height: 55vmax; left: -12vmax; top: -20vmax; background: radial-gradient(circle, rgba(255,70,150,.20), transparent 65%); }
     .st-glow.g2 { width: 55vmax; height: 55vmax; right: -14vmax; bottom: -24vmax; background: radial-gradient(circle, rgba(140,90,250,.20), transparent 65%); }
     .st-rot { display: none; position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
@@ -200,6 +200,7 @@
       grid-template-columns: 1fr 1fr; gap: clamp(14px, 4vw, 48px); align-items: center; transition: transform 1.4s cubic-bezier(.22,1,.36,1); }
     .st-left { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 3dvh, 18px); min-height: 0; min-width: 0; }
     .st-ringbox { position: relative; width: min(100%, 64dvh, 380px); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+    .st-ringbox { box-shadow: 0 0 45px rgba(255,80,160,.22); }
     .st-ringbox.ot { animation: stOT 2s ease-in-out infinite; }
     @keyframes stOT { 0%,100% { box-shadow: 0 0 30px rgba(255,80,160,.25); } 50% { box-shadow: 0 0 60px rgba(255,80,160,.55); } }
     .st-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -219,7 +220,7 @@
     .st-log { color: #a7f3d0; border-color: rgba(52,211,153,.5); background: rgba(52,211,153,.14); box-shadow: 0 0 14px rgba(52,211,153,.25); }
     .st-right { display: flex; flex-direction: column; justify-content: center; gap: clamp(12px, 5dvh, 28px); min-width: 0; padding-top: 30px; }
     .st-rings { display: flex; align-items: center; gap: clamp(10px, 3vw, 22px); }
-    .st-ringsvg { width: min(36dvh, 150px); aspect-ratio: 1; flex-shrink: 0; }
+    .st-ringsvg { border-radius: 50%; box-shadow: 0 0 35px rgba(255,80,160,.15); width: min(36dvh, 150px); aspect-ratio: 1; flex-shrink: 0; }
     .st-reads { display: flex; flex-direction: column; gap: clamp(4px, 2dvh, 12px); min-width: 0; }
     .st-read { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 8px; }
     .st-read .ic { font-size: clamp(16px, 5dvh, 24px); grid-row: span 2; align-self: center; }
@@ -242,7 +243,7 @@
       .st-wrap { grid-template-columns: 1fr; height: auto; padding: 44px 0 20px; }
       .st-ringbox { width: min(78vw, 300px); }
       .st-time { font-size: 56px; }
-      .st-ringsvg { width: 130px; }
+      .st-ringsvg { border-radius: 50%; box-shadow: 0 0 35px rgba(255,80,160,.15); width: 130px; }
     }
   </style>
 </head>
@@ -277,7 +278,7 @@
             </defs>
             <circle cx="120" cy="120" r="104" stroke="rgba(255,255,255,0.08)" stroke-width="12" fill="none" />
             <circle id="standTimerCircle" cx="120" cy="120" r="104" stroke="url(#standTimerGrad)" stroke-width="12" stroke-linecap="round" fill="none"
-              stroke-dasharray="653.45" stroke-dashoffset="0" style="filter:drop-shadow(0 0 8px rgba(255,90,160,.75));transition:stroke-dashoffset .3s linear" />
+              stroke-dasharray="653.45" stroke-dashoffset="0"  />
           </svg>
           <div class="st-center">
             <span id="standOvertimeBadge" class="st-otbadge hidden">✨ OVERTIME</span>
@@ -304,13 +305,13 @@
               </defs>
               <circle cx="70" cy="70" r="58" stroke="rgba(255,90,160,0.16)" stroke-width="11" fill="none" />
               <circle id="standRingDaily" cx="70" cy="70" r="58" stroke="url(#ringOuterPink)" stroke-width="11" stroke-linecap="round" fill="none"
-                stroke-dasharray="364.42" stroke-dashoffset="364.42" style="filter:drop-shadow(0 0 5px rgba(255,80,150,.8));transition:stroke-dashoffset .7s" />
+                stroke-dasharray="364.42" stroke-dashoffset="364.42" style="transition:stroke-dashoffset .7s" />
               <circle cx="70" cy="70" r="44" stroke="rgba(183,148,244,0.16)" stroke-width="11" fill="none" />
               <circle id="standRingWeekly" cx="70" cy="70" r="44" stroke="url(#ringMidLav)" stroke-width="11" stroke-linecap="round" fill="none"
-                stroke-dasharray="276.46" stroke-dashoffset="276.46" style="filter:drop-shadow(0 0 5px rgba(167,110,250,.8));transition:stroke-dashoffset .7s" />
+                stroke-dasharray="276.46" stroke-dashoffset="276.46" style="transition:stroke-dashoffset .7s" />
               <circle cx="70" cy="70" r="30" stroke="rgba(52,211,153,0.16)" stroke-width="11" fill="none" />
               <circle id="standRingSession" cx="70" cy="70" r="30" stroke="url(#ringInnerMint)" stroke-width="11" stroke-linecap="round" fill="none"
-                stroke-dasharray="188.50" stroke-dashoffset="188.50" style="filter:drop-shadow(0 0 5px rgba(52,230,160,.8));transition:stroke-dashoffset .5s" />
+                stroke-dasharray="188.50" stroke-dashoffset="188.50" style="transition:stroke-dashoffset .5s" />
             </svg>
           </div>
           <div class="st-reads">
@@ -1783,7 +1784,7 @@
     function updateStandWallClock() {
       const el = document.getElementById('standWallClock');
       if (!el) return;
-      el.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      el.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
     }
 
     let _standBarsCache = '';
