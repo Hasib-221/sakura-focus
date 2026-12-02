@@ -1,0 +1,2924 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Sakura Focus" />
+  <meta name="theme-color" content="#0D0A12" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Sakura Focus 🌸 Study Timer & Calendar</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌸</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0D0A12',
+            plumCard: '#16111F',
+            plumElevated: '#1F182C',
+            blush: '#FF7EB6',
+            sakura: '#FFACC7',
+            lavender: '#B794F4',
+            violetGlow: '#7C3AED',
+          },
+          animation: {
+            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float': 'float 6s ease-in-out infinite',
+            'overtime-glow': 'overtimeGlow 2s ease-in-out infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
+            },
+            overtimeGlow: {
+              '0%, 100%': { boxShadow: '0 0 24px rgba(255, 126, 182, 0.35), 0 0 48px rgba(183, 148, 244, 0.25)' },
+              '50%': { boxShadow: '0 0 40px rgba(255, 126, 182, 0.65), 0 0 70px rgba(183, 148, 244, 0.45)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-obsidian: #0D0A12;
+      --card-glass: rgba(22, 17, 31, 0.72);
+      --border-glass: rgba(255, 172, 199, 0.14);
+      --blush: #FF7EB6;
+      --lavender: #B794F4;
+      --sakura: #FFACC7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: #F8F4FF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Ambient Mesh Background */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255, 126, 182, 0.12) 0%, transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(183, 148, 244, 0.13) 0%, transparent 45%),
+        radial-gradient(circle at 50% 88%, rgba(124, 58, 237, 0.11) 0%, transparent 50%);
+    }
+
+    /* Apple Frosted Glass Card */
+    .glass-card {
+      background: var(--card-glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-glass);
+      box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .glass-card-hover:hover {
+      border-color: rgba(255, 126, 182, 0.32);
+      box-shadow: 0 16px 42px -10px rgba(255, 126, 182, 0.14), inset 0 1px 0 0 rgba(255, 255, 255, 0.09);
+    }
+
+    /* Tabular numbers so timer never jitters */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(13, 10, 18, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 126, 182, 0.25);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 126, 182, 0.45);
+    }
+
+    /* Smooth View Transitions */
+    .view-section {
+      animation: viewEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes viewEnter {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.1);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #FF7EB6, #B794F4);
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(255, 126, 182, 0.6);
+      border: 2px solid #FFF;
+    }
+
+    /* Floating Mini Widget in Corner */
+    #cornerMiniWidget {
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Stand Mode OLED Backdrop & Pixel Shift */
+    #standModeOverlay {
+      background:
+        radial-gradient(circle at 22% 28%, rgba(255, 126, 182, 0.16) 0%, transparent 46%),
+        radial-gradient(circle at 78% 72%, rgba(183, 148, 244, 0.16) 0%, transparent 48%),
+        radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.08) 0%, transparent 65%),
+        #06040A;
+    }
+
+    #standPixelShiftContainer {
+      transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  
+    /* ===== OLED LANDSCAPE STAND MODE ===== */
+    #standModeOverlay {
+      position: fixed; inset: 0; z-index: 60; background: #000;
+      display: flex; align-items: center; justify-content: center;
+      padding: max(10px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+               max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+      overflow: hidden; user-select: none; -webkit-user-select: none; color: #fff;
+      height: 100vh; height: 100dvh;
+    }
+    #standModeOverlay.hidden, #standModeOverlay .hidden { display: none !important; }
+    .st-glow { position: absolute; border-radius: 50%; pointer-events: none; filter: blur(50px); }
+    .st-glow.g1 { width: 55vmax; height: 55vmax; left: -12vmax; top: -20vmax; background: radial-gradient(circle, rgba(255,70,150,.20), transparent 65%); }
+    .st-glow.g2 { width: 55vmax; height: 55vmax; right: -14vmax; bottom: -24vmax; background: radial-gradient(circle, rgba(140,90,250,.20), transparent 65%); }
+    .st-rot { display: none; position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      font-size: 11px; font-weight: 700; color: #fcd34d; background: rgba(245,158,11,.15); border: 1px solid rgba(245,158,11,.4);
+      padding: 4px 12px; border-radius: 999px; white-space: nowrap; z-index: 3; }
+    .st-exit { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 5;
+      width: 34px; height: 34px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+      color: #ffd3e6; font-size: 14px; font-weight: 700; }
+    .st-exit:active { transform: scale(.92); }
+    .st-wrap { position: relative; z-index: 2; width: 100%; height: 100%; max-width: 980px; display: grid;
+      grid-template-columns: 1fr 1fr; gap: clamp(14px, 4vw, 48px); align-items: center; transition: transform 1.4s cubic-bezier(.22,1,.36,1); }
+    .st-left { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 3dvh, 18px); min-height: 0; min-width: 0; }
+    .st-ringbox { position: relative; width: min(100%, 64dvh, 380px); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+    .st-ringbox.ot { animation: stOT 2s ease-in-out infinite; }
+    @keyframes stOT { 0%,100% { box-shadow: 0 0 30px rgba(255,80,160,.25); } 50% { box-shadow: 0 0 60px rgba(255,80,160,.55); } }
+    .st-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+    .st-center { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .st-time { font-family: 'JetBrains Mono', monospace; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+      font-size: clamp(34px, 13dvh, 72px); line-height: 1; text-shadow: 0 0 22px rgba(255,100,170,.55); }
+    .st-time.sm { font-size: clamp(26px, 10dvh, 56px); }
+    .st-phase { margin-top: 6px; font-size: clamp(10px, 3dvh, 13px); font-weight: 700; letter-spacing: .14em; color: rgba(233,213,255,.8); }
+    .st-otbadge { margin-bottom: 4px; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .12em;
+      color: #ffc2de; background: rgba(255,80,160,.22); border: 1px solid rgba(255,120,180,.55); }
+    .st-btns { display: flex; gap: 8px; width: 100%; max-width: 380px; justify-content: center; }
+    .st-btn { height: clamp(38px, 11dvh, 48px); padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 700; color: #fff;
+      border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.07); touch-action: manipulation; white-space: nowrap; }
+    .st-btn:active { transform: scale(.94); }
+    .st-main { flex: 1.3; border: none; background: linear-gradient(90deg, #ff3d8b, #a855f7); box-shadow: 0 0 22px rgba(255,70,150,.45); }
+    .st-brk { color: #e9d5ff; border-color: rgba(183,148,244,.5); background: rgba(183,148,244,.16); box-shadow: 0 0 14px rgba(167,110,250,.25); }
+    .st-log { color: #a7f3d0; border-color: rgba(52,211,153,.5); background: rgba(52,211,153,.14); box-shadow: 0 0 14px rgba(52,211,153,.25); }
+    .st-right { display: flex; flex-direction: column; justify-content: center; gap: clamp(12px, 5dvh, 28px); min-width: 0; padding-top: 30px; }
+    .st-rings { display: flex; align-items: center; gap: clamp(10px, 3vw, 22px); }
+    .st-ringsvg { width: min(36dvh, 150px); aspect-ratio: 1; flex-shrink: 0; }
+    .st-reads { display: flex; flex-direction: column; gap: clamp(4px, 2dvh, 12px); min-width: 0; }
+    .st-read { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 8px; }
+    .st-read .ic { font-size: clamp(16px, 5dvh, 24px); grid-row: span 2; align-self: center; }
+    .st-read b { font-size: clamp(22px, 8dvh, 38px); font-weight: 800; line-height: 1; color: var(--c); font-variant-numeric: tabular-nums; text-shadow: 0 0 16px var(--c); }
+    .st-read small { font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.45); }
+    .st-bottom { display: flex; flex-direction: column; gap: 8px; }
+    .st-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; align-items: end; }
+    .st-bar { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .st-bar i { display: block; width: 100%; height: clamp(34px, 11dvh, 56px); border-radius: 8px; background: rgba(255,255,255,.06); position: relative; overflow: hidden; }
+    .st-bar i em { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 8px; }
+    .st-bar span { font-size: 10px; font-weight: 700; color: rgba(255,255,255,.4); }
+    .st-bar.today span { color: #ff9ecb; }
+    .st-bar.today i { box-shadow: 0 0 0 1px rgba(255,126,182,.6); }
+    .st-meta { display: flex; align-items: center; justify-content: space-between; }
+    .st-streak { font-size: 14px; font-weight: 800; color: #fcd34d; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.35); padding: 3px 11px; border-radius: 999px; }
+    .st-clock { font-family: 'JetBrains Mono', monospace; font-size: clamp(18px, 6dvh, 26px); font-weight: 700; color: rgba(233,213,255,.8); font-variant-numeric: tabular-nums; }
+    @media (orientation: portrait) {
+      .st-rot { display: block; }
+      #standModeOverlay { overflow-y: auto; align-items: flex-start; }
+      .st-wrap { grid-template-columns: 1fr; height: auto; padding: 44px 0 20px; }
+      .st-ringbox { width: min(78vw, 300px); }
+      .st-time { font-size: 56px; }
+      .st-ringsvg { width: 130px; }
+    }
+  </style>
+</head>
+<body class="selection:bg-pink-500/30 selection:text-pink-100">
+  <!-- Ambient Background -->
+  <div class="ambient-bg"></div>
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toastContainer" class="fixed top-5 right-5 z-[70] flex flex-col gap-2.5 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLE STANDBY-INSPIRED LANDSCAPE STAND / ALWAYS-ON DISPLAY OVERLAY    -->
+  <!-- ===================================================================== -->
+  <div id="standModeOverlay" class="hidden">
+    <div class="st-glow g1"></div>
+    <div class="st-glow g2"></div>
+    <div class="st-rot">📱 Rotate your phone sideways</div>
+    <button class="st-exit" onclick="exitStandMode()">✕</button>
+
+    <div class="st-wrap" id="standPixelShiftContainer">
+      <!-- LEFT: timer ring + buttons -->
+      <section class="st-left">
+        <div id="standLeftCard" class="st-ringbox">
+          <svg viewBox="0 0 240 240" class="st-svg">
+            <defs>
+              <linearGradient id="standTimerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FF4F9A" /><stop offset="55%" stop-color="#FF9ECE" /><stop offset="100%" stop-color="#B794F4" />
+              </linearGradient>
+              <linearGradient id="standBreakGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38BDF8" /><stop offset="100%" stop-color="#B794F4" />
+              </linearGradient>
+            </defs>
+            <circle cx="120" cy="120" r="104" stroke="rgba(255,255,255,0.08)" stroke-width="12" fill="none" />
+            <circle id="standTimerCircle" cx="120" cy="120" r="104" stroke="url(#standTimerGrad)" stroke-width="12" stroke-linecap="round" fill="none"
+              stroke-dasharray="653.45" stroke-dashoffset="0" style="filter:drop-shadow(0 0 8px rgba(255,90,160,.75));transition:stroke-dashoffset .3s linear" />
+          </svg>
+          <div class="st-center">
+            <span id="standOvertimeBadge" class="st-otbadge hidden">✨ OVERTIME</span>
+            <div id="standClockText" class="st-time">25:00</div>
+            <div id="standPhaseLabel" class="st-phase">READY</div>
+          </div>
+        </div>
+        <div class="st-btns">
+          <button id="standPrimaryBtn" class="st-btn st-main" onclick="handlePrimaryTimerAction()">▶ Start</button>
+          <button id="standBreakBtn" class="st-btn st-brk hidden" onclick="startBreakPhase()">☕ Break</button>
+          <button id="standFinishBtn" class="st-btn st-log hidden" onclick="finishAndSaveSession()">✅ Log</button>
+        </div>
+      </section>
+
+      <!-- RIGHT: activity rings + week + clock -->
+      <section class="st-right">
+        <div class="st-rings">
+          <div class="st-ringsvg">
+            <svg viewBox="0 0 140 140" style="width:100%;height:100%;transform:rotate(-90deg)">
+              <defs>
+                <linearGradient id="ringOuterPink" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FF3D8B" /><stop offset="100%" stop-color="#FF9ECE" /></linearGradient>
+                <linearGradient id="ringMidLav" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#9B5CF6" /><stop offset="100%" stop-color="#D8B4FE" /></linearGradient>
+                <linearGradient id="ringInnerMint" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#10D9A0" /><stop offset="100%" stop-color="#6EE7B7" /></linearGradient>
+              </defs>
+              <circle cx="70" cy="70" r="58" stroke="rgba(255,90,160,0.16)" stroke-width="11" fill="none" />
+              <circle id="standRingDaily" cx="70" cy="70" r="58" stroke="url(#ringOuterPink)" stroke-width="11" stroke-linecap="round" fill="none"
+                stroke-dasharray="364.42" stroke-dashoffset="364.42" style="filter:drop-shadow(0 0 5px rgba(255,80,150,.8));transition:stroke-dashoffset .7s" />
+              <circle cx="70" cy="70" r="44" stroke="rgba(183,148,244,0.16)" stroke-width="11" fill="none" />
+              <circle id="standRingWeekly" cx="70" cy="70" r="44" stroke="url(#ringMidLav)" stroke-width="11" stroke-linecap="round" fill="none"
+                stroke-dasharray="276.46" stroke-dashoffset="276.46" style="filter:drop-shadow(0 0 5px rgba(167,110,250,.8));transition:stroke-dashoffset .7s" />
+              <circle cx="70" cy="70" r="30" stroke="rgba(52,211,153,0.16)" stroke-width="11" fill="none" />
+              <circle id="standRingSession" cx="70" cy="70" r="30" stroke="url(#ringInnerMint)" stroke-width="11" stroke-linecap="round" fill="none"
+                stroke-dasharray="188.50" stroke-dashoffset="188.50" style="filter:drop-shadow(0 0 5px rgba(52,230,160,.8));transition:stroke-dashoffset .5s" />
+            </svg>
+          </div>
+          <div class="st-reads">
+            <div class="st-read" style="--c:#FF7EB6"><span class="ic">🌸</span><b id="standDailyPctText">0%</b><small>Today</small></div>
+            <div class="st-read" style="--c:#C4A1FF"><span class="ic">💜</span><b id="standWeeklyPctText">0%</b><small>Week</small></div>
+            <div class="st-read" style="--c:#4FE3B0"><span class="ic">💚</span><b id="standSessionPctText">0%</b><small>Block</small></div>
+          </div>
+        </div>
+
+        <div class="st-bottom">
+          <div id="stand7DayBars" class="st-bars"></div>
+          <div class="st-meta">
+            <span id="standStreakChip" class="st-streak">🔥 0d</span>
+            <span id="standWallClock" class="st-clock">12:00</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Corner Mini-Timer Floating Widget (Fallback & In-App Always-On-Top) -->
+  <div id="cornerMiniWidget" class="hidden fixed bottom-24 md:bottom-6 right-5 z-40 glass-card rounded-3xl p-4 w-72 border border-pink-400/35 shadow-2xl">
+    <div class="flex items-center justify-between mb-2">
+      <div class="flex items-center gap-1.5">
+        <span id="miniPhaseDot" class="w-2.5 h-2.5 rounded-full bg-pink-400 animate-pulse"></span>
+        <span id="miniPhaseLabel" class="text-[11px] font-semibold uppercase tracking-wider text-pink-200/90">Focus • 25/5</span>
+      </div>
+      <button onclick="toggleCornerMiniWidget(false)" title="Close Mini Widget" class="text-xs text-purple-200/60 hover:text-white px-1.5 py-0.5 rounded-lg hover:bg-white/10 transition">✕</button>
+    </div>
+    <div class="flex items-baseline justify-between my-1">
+      <div id="miniTimerDisplay" class="text-3xl font-bold font-mono tabular-nums tracking-tight bg-gradient-to-r from-pink-300 via-sakura to-purple-300 bg-clip-text text-transparent">25:00</div>
+      <span id="miniOvertimeTag" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/25 text-pink-300 border border-pink-400/40 animate-pulse">OVERTIME</span>
+    </div>
+    <p id="miniNotePreview" class="text-xs text-purple-200/60 truncate mb-3">🌸 Ready to focus</p>
+    <div class="flex items-center gap-2">
+      <button id="miniPrimaryBtn" onclick="handlePrimaryTimerAction()" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-400 hover:to-purple-400 text-white shadow-lg shadow-pink-500/25 transition active:scale-95">
+        Start
+      </button>
+      <button id="miniBreakBtn" onclick="startBreakPhase()" class="hidden py-2 px-3 rounded-xl text-xs font-semibold bg-purple-500/25 hover:bg-purple-500/40 text-purple-100 border border-purple-400/30 transition active:scale-95">
+        Break ☕
+      </button>
+      <button onclick="switchView('timer'); toggleCornerMiniWidget(false);" title="Expand to Full Timer" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-purple-200 transition">
+        ⤢
+      </button>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="relative z-10 min-h-screen flex flex-col md:flex-row max-w-[1440px] mx-auto">
+
+    <!-- Desktop Sidebar Navigation (Apple macOS / iPadOS Style) -->
+    <aside class="hidden md:flex md:w-64 lg:w-72 flex-col justify-between p-5 border-r border-pink-200/10 bg-[#110D18]/75 backdrop-blur-2xl sticky top-0 h-screen">
+      <div>
+        <!-- Brand Header -->
+        <div class="flex items-center gap-3 px-2 py-3 mb-6">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pink-400 via-rose-400 to-purple-500 flex items-center justify-center text-xl shadow-lg shadow-pink-500/30">
+            🌸
+          </div>
+          <div>
+            <h1 class="font-bold text-lg tracking-tight text-white flex items-center gap-1.5">
+              Sakura Focus <span class="text-xs text-pink-300">✨</span>
+            </h1>
+            <p class="text-xs text-purple-200/60">Cute & Cool Study Studio</p>
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="space-y-1.5" id="desktopNav">
+          <button data-view="home" onclick="switchView('home')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm font-medium transition-all">
+            <span class="text-lg">🏠</span>
+            <span>Home Overview</span>
+          </button>
+          <button data-view="timer" onclick="switchView('timer')" class="nav-btn w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-medium transition-all">
+            <div class="flex items-center gap-3.5">
+              <span class="text-lg">⏱️</span>
+              <span>Focus Timer</span>
+            </div>
+            <span id="navLiveBadge" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-pink-500/25 text-pink-300 border border-pink-400/30 animate-pulse">LIVE</span>
+          </button>
+          <button data-view="calendar" onclick="switchView('calendar')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm font-medium transition-all">
+            <span class="text-lg">📅</span>
+            <span>Calendar & Analytics</span>
+          </button>
+          <button data-view="settings" onclick="switchView('settings')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm font-medium transition-all">
+            <span class="text-lg">🎀</span>
+            <span>Settings & Audio</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Quick Goal & Mini Popout Card -->
+      <div class="space-y-3">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="text-purple-200/70">Today's Progress</span>
+            <span id="sidebarProgressPct" class="font-semibold text-pink-300">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden mb-2">
+            <div id="sidebarProgressBar" class="h-full rounded-full bg-gradient-to-r from-pink-400 to-purple-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-purple-200/60">
+            <span id="sidebarLoggedText">0.0h studied</span>
+            <span id="sidebarGoalText">Goal: 6.0h</span>
+          </div>
+        </div>
+
+        <button onclick="openMiniTimerPopout()" class="w-full py-3 px-4 rounded-2xl bg-white/5 hover:bg-pink-500/15 border border-pink-300/20 hover:border-pink-400/40 text-xs font-semibold text-pink-200 flex items-center justify-center gap-2 transition active:scale-98">
+          <span>🪟</span>
+          <span>Pop-Out Mini Timer</span>
+        </button>
+
+        <button onclick="enterStandMode()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-pink-500/20 to-purple-500/20 hover:from-pink-500/30 hover:to-purple-500/30 border border-pink-400/35 text-xs font-semibold text-white flex items-center justify-center gap-2 transition active:scale-98 shadow-md shadow-pink-500/10">
+          <span>📱</span>
+          <span>Landscape Stand Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Header -->
+    <header style="padding-top:max(0.875rem, env(safe-area-inset-top))" class="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3.5 bg-[#0D0A12]/85 backdrop-blur-xl border-b border-pink-200/10">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-base shadow-md shadow-pink-500/25">🌸</div>
+        <div>
+          <span class="font-bold text-base text-white">Sakura Focus</span>
+          <span id="mobileLivePill" class="hidden ml-2 px-2 py-0.5 text-[10px] font-bold rounded-full bg-pink-500/25 text-pink-300">LIVE</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="enterStandMode()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-500/25 to-purple-500/25 border border-pink-400/40 text-xs font-semibold text-white flex items-center gap-1.5 shadow-sm">
+          <span>📱</span> Stand
+        </button>
+        <button onclick="openMiniTimerPopout()" class="px-3 py-1.5 rounded-xl bg-pink-500/15 border border-pink-400/30 text-xs font-medium text-pink-200 flex items-center gap-1.5">
+          <span>🪟</span> Mini
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Viewport -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 pb-28 md:pb-10 overflow-y-auto">
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: HOME DASHBOARD OVERVIEW                           -->
+      <!-- ========================================================= -->
+      <section id="view-home" class="view-section space-y-6">
+        <!-- Welcome Banner -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p id="homeDateSubtitle" class="text-xs sm:text-sm font-medium text-pink-300/90 flex items-center gap-1.5">
+              <span>🌷</span> <span>Wednesday, Dec 2</span>
+            </p>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-0.5">
+              Welcome back, Starlight <span class="inline-block animate-float">💖</span>
+            </h2>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button onclick="switchView('timer')" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-pink-500 via-rose-500 to-purple-500 hover:from-pink-400 hover:to-purple-400 text-white font-semibold text-sm shadow-lg shadow-pink-500/25 flex items-center gap-2 transition active:scale-95">
+              <span>⏱️</span>
+              <span>Start Focus Session</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Top Grid: Today's Ring + Weekly Pace Visual Card -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Today's Study Ring Card (5 cols) -->
+          <div class="lg:col-span-5 glass-card glass-card-hover rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden">
+            <div class="absolute -top-12 -right-12 w-36 h-36 bg-pink-500/15 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-semibold text-base text-white flex items-center gap-1.5">Today's Study Goal <span>🎀</span></h3>
+                <p id="homeGoalCaption" class="text-xs text-purple-200/65 mt-0.5">Target: 6.0 hours</p>
+              </div>
+              <span id="homeStatusBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-pink-200 border border-pink-300/20">
+                Ready 🌸
+              </span>
+            </div>
+
+            <!-- SVG Circular Ring -->
+            <div class="flex items-center justify-center my-2 relative">
+              <svg class="w-48 h-48 -rotate-90 transform" viewBox="0 0 180 180">
+                <defs>
+                  <linearGradient id="sakuraRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#FF7EB6" />
+                    <stop offset="50%" stop-color="#FFACC7" />
+                    <stop offset="100%" stop-color="#B794F4" />
+                  </linearGradient>
+                </defs>
+                <circle cx="90" cy="90" r="74" stroke="rgba(255,255,255,0.08)" stroke-width="14" fill="none" />
+                <circle id="homeRingCircle" cx="90" cy="90" r="74" stroke="url(#sakuraRingGrad)" stroke-width="14" stroke-linecap="round" fill="none"
+                  stroke-dasharray="464.96" stroke-dashoffset="464.96" class="transition-all duration-700 ease-out" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="homeRingPercent" class="text-3xl font-extrabold text-white tabular-nums">0%</span>
+                <span id="homeRingHours" class="text-xs font-medium text-pink-200/80 mt-0.5 tabular-nums">0h 00m / 6h</span>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-purple-200/70">
+              <span id="homeRemainingText">6h 00m remaining today</span>
+              <button onclick="switchView('settings')" class="text-pink-300 hover:text-pink-200 font-medium transition">Adjust Goal →</button>
+            </div>
+          </div>
+
+          <!-- Visual Weekly Pace & Slacking Meter (7 cols) -->
+          <div class="lg:col-span-7 glass-card glass-card-hover rounded-3xl p-6 flex flex-col justify-between">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-semibold text-base text-white flex items-center gap-1.5">Weekly Pace & Consistency <span>📊</span></h3>
+                <p class="text-xs text-purple-200/65 mt-0.5">Last 7 days visual performance against your daily goals</p>
+              </div>
+              <div id="weeklyPaceBadge" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-pink-500/20 text-pink-200 border border-pink-400/30 flex items-center gap-1.5">
+                <span>🌸</span> <span>Checking pace...</span>
+              </div>
+            </div>
+
+            <!-- Visual Weekly Progress Bar -->
+            <div class="mb-5 bg-white/5 rounded-2xl p-4 border border-white/5">
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="text-purple-200/80 font-medium">7-Day Cumulative Pace Bar</span>
+                <span id="weeklyPaceRatioLabel" class="font-semibold text-pink-300 tabular-nums">0% of weekly target</span>
+              </div>
+              <div class="w-full h-3.5 rounded-full bg-obsidian/80 p-0.5 border border-white/10 overflow-hidden">
+                <div id="weeklyPaceBarFill" class="h-full rounded-full bg-gradient-to-r from-rose-400 via-pink-400 to-purple-400 transition-all duration-700" style="width: 0%"></div>
+              </div>
+              <p id="weeklySlackingMessage" class="text-xs text-purple-200/70 mt-2">Start a session today to build your weekly momentum ✨</p>
+            </div>
+
+            <!-- 7-Day Visual Bar Chart -->
+            <div class="flex-1 flex flex-col justify-end">
+              <div id="homeWeeklyBars" class="grid grid-cols-7 gap-2 sm:gap-3 items-end h-36 pt-4">
+                <!-- Populated dynamically via JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle Row: 4 Cute & Cool Metric Pills -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="glass-card glass-card-hover rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-purple-200/70">Active Streak</span>
+              <span class="text-lg">🔥</span>
+            </div>
+            <div id="statStreakValue" class="text-2xl sm:text-3xl font-bold text-white tabular-nums">0 Days</div>
+            <p class="text-[11px] text-pink-300/80 mt-1">Days ≥ 80% goal</p>
+          </div>
+
+          <div class="glass-card glass-card-hover rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-purple-200/70">Today's Sessions</span>
+              <span class="text-lg">💝</span>
+            </div>
+            <div id="statTodaySessions" class="text-2xl sm:text-3xl font-bold text-white tabular-nums">0</div>
+            <p class="text-[11px] text-purple-200/60 mt-1">Completed blocks</p>
+          </div>
+
+          <div class="glass-card glass-card-hover rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-purple-200/70">30-Day Consistency</span>
+              <span class="text-lg">🪻</span>
+            </div>
+            <div id="statConsistencyScore" class="text-2xl sm:text-3xl font-bold text-white tabular-nums">0%</div>
+            <p class="text-[11px] text-purple-200/60 mt-1">Average goal attainment</p>
+          </div>
+
+          <div class="glass-card glass-card-hover rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-purple-200/70">All-Time Focus</span>
+              <span class="text-lg">👑</span>
+            </div>
+            <div id="statTotalHours" class="text-2xl sm:text-3xl font-bold text-white tabular-nums">0.0h</div>
+            <p class="text-[11px] text-pink-300/80 mt-1">Total logged hours</p>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Today's Study Log Preview -->
+        <div class="glass-card rounded-3xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-semibold text-base text-white flex items-center gap-1.5">Today's Study Journal <span>💌</span></h3>
+              <p class="text-xs text-purple-200/60">Everything you've worked on today</p>
+            </div>
+            <button onclick="switchView('calendar')" class="text-xs font-semibold text-pink-300 hover:text-pink-200 px-3 py-1.5 rounded-xl bg-pink-500/10 border border-pink-400/20 transition">
+              Full Calendar →
+            </button>
+          </div>
+          <div id="homeTodaySessionsList" class="space-y-2.5">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: FOCUS TIMER STUDIO                                -->
+      <!-- ========================================================= -->
+      <section id="view-timer" class="view-section hidden max-w-3xl mx-auto space-y-6">
+        <!-- Top Header & Mode Switcher -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">Focus Studio <span>🌸</span></h2>
+            <p class="text-xs text-purple-200/65">Timed Pomodoro with Overtime flow or Free Run tracking</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button onclick="enterStandMode()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-pink-500/25 to-purple-500/25 hover:from-pink-500/35 hover:to-purple-500/35 border border-pink-400/40 text-xs font-bold text-white flex items-center gap-2 shadow-lg shadow-pink-500/15 transition active:scale-95">
+              <span>📱</span>
+              <span>Fullscreen Stand Mode</span>
+            </button>
+            <button onclick="openMiniTimerPopout()" class="px-4 py-2.5 rounded-2xl bg-white/5 hover:bg-pink-500/15 border border-pink-300/25 text-xs font-semibold text-pink-200 flex items-center gap-2 transition active:scale-95">
+              <span>🪟</span>
+              <span>Float Mini Timer</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mode Selector Pills -->
+        <div class="glass-card rounded-3xl p-2 grid grid-cols-3 gap-2">
+          <button id="modeBtn-25_5" onclick="setTimerMode('25_5')" class="mode-pill py-3 px-3 rounded-2xl text-xs sm:text-sm font-bold transition-all">
+            🌸 25m / 5m
+          </button>
+          <button id="modeBtn-50_10" onclick="setTimerMode('50_10')" class="mode-pill py-3 px-3 rounded-2xl text-xs sm:text-sm font-bold transition-all">
+            💖 50m / 10m
+          </button>
+          <button id="modeBtn-free" onclick="setTimerMode('free')" class="mode-pill py-3 px-3 rounded-2xl text-xs sm:text-sm font-bold transition-all">
+            🦋 Free Run
+          </button>
+        </div>
+
+        <!-- Main Glass Timer Stage -->
+        <div id="timerStageCard" class="glass-card rounded-[2.25rem] p-6 sm:p-10 flex flex-col items-center text-center relative overflow-hidden">
+          <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 bg-pink-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+          <!-- Phase Pill -->
+          <div id="timerPhaseBadge" class="px-4 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase bg-pink-500/15 text-pink-200 border border-pink-400/30 mb-6">
+            ✨ Study Session • 25 Min
+          </div>
+
+          <!-- Circular Timer Dial -->
+          <div class="relative flex items-center justify-center my-2">
+            <svg class="w-64 h-64 sm:w-72 sm:h-72 -rotate-90 transform" viewBox="0 0 240 240">
+              <defs>
+                <linearGradient id="timerDialGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FF7EB6" />
+                  <stop offset="50%" stop-color="#FFACC7" />
+                  <stop offset="100%" stop-color="#B794F4" />
+                </linearGradient>
+                <linearGradient id="breakDialGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#60A5FA" />
+                  <stop offset="100%" stop-color="#B794F4" />
+                </linearGradient>
+              </defs>
+              <circle cx="120" cy="120" r="104" stroke="rgba(255,255,255,0.07)" stroke-width="12" fill="none" />
+              <circle id="timerProgressCircle" cx="120" cy="120" r="104" stroke="url(#timerDialGrad)" stroke-width="12" stroke-linecap="round" fill="none"
+                stroke-dasharray="653.45" stroke-dashoffset="0" class="transition-all duration-300" />
+            </svg>
+
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <div id="overtimeBanner" class="hidden mb-1 px-3 py-0.5 rounded-full bg-gradient-to-r from-pink-500/30 to-purple-500/30 border border-pink-400/50 text-[11px] font-extrabold tracking-widest text-pink-200 uppercase animate-pulse">
+                ✨ OVERTIME
+              </div>
+              <div id="mainTimerClock" class="text-5xl sm:text-6xl font-extrabold font-mono tabular-nums tracking-tight text-white">
+                25:00
+              </div>
+              <p id="timerSubReadout" class="text-xs font-medium text-purple-200/70 mt-2 tabular-nums">
+                Adds directly to today's goal 💖
+              </p>
+            </div>
+          </div>
+
+          <!-- Study Note / Tag Input Box -->
+          <div class="w-full max-w-md mt-6">
+            <label for="studyTopicInput" class="block text-left text-xs font-medium text-pink-200/80 mb-1.5 ml-1">
+              💌 What are you studying right now?
+            </label>
+            <input
+              type="text"
+              id="studyTopicInput"
+              placeholder="e.g., Organic Chemistry Ch. 4, React Hooks, Essay Draft..."
+              class="w-full px-4 py-3 rounded-2xl bg-obsidian/75 border border-pink-300/20 focus:border-pink-400 focus:ring-2 focus:ring-pink-400/20 text-sm text-white placeholder-purple-200/35 outline-none transition"
+            />
+          </div>
+
+          <!-- Primary Action Controls -->
+          <div class="w-full max-w-md flex flex-wrap items-center justify-center gap-3 mt-6">
+            <button id="timerMainBtn" onclick="handlePrimaryTimerAction()" class="flex-1 min-w-[150px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-pink-500 via-rose-500 to-purple-500 hover:from-pink-400 hover:to-purple-400 text-white font-bold text-sm shadow-xl shadow-pink-500/25 transition active:scale-95">
+              ▶ Start Study
+            </button>
+
+            <button id="timerStartBreakBtn" onclick="startBreakPhase()" class="hidden py-3.5 px-5 rounded-2xl bg-purple-500/25 hover:bg-purple-500/40 text-purple-100 border border-purple-400/40 font-semibold text-sm transition active:scale-95">
+              ☕ Start Break
+            </button>
+
+            <button id="timerFinishSaveBtn" onclick="finishAndSaveSession()" class="hidden py-3.5 px-5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/35 font-semibold text-sm transition active:scale-95">
+              ✅ Finish & Log
+            </button>
+
+            <button id="timerResetBtn" onclick="resetCurrentTimer()" title="Reset Timer" class="py-3.5 px-4 rounded-2xl bg-white/5 hover:bg-white/10 text-purple-200/75 hover:text-white border border-white/10 text-sm font-medium transition active:scale-95">
+              ↺ Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Helpful Workflow Hint Pill -->
+        <div class="glass-card rounded-2xl p-4 flex items-center gap-3 text-xs text-purple-200/75">
+          <span class="text-lg">💡</span>
+          <p>
+            <strong class="text-pink-300">Overtime Flow:</strong> When 25m or 50m ends, your study ringtone plays and the clock enters <strong class="text-pink-200">OVERTIME</strong>—counting up while still adding to your daily study time until you click <strong class="text-purple-200">Start Break</strong> or <strong class="text-emerald-300">Finish & Log</strong>.
+          </p>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: CALENDAR & DEEP ANALYTICS                         -->
+      <!-- ========================================================= -->
+      <section id="view-calendar" class="view-section hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">Study Calendar & Analytics <span>📅</span></h2>
+            <p class="text-xs text-purple-200/65">Click any day to inspect your study sessions, notes, and goal progress</p>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center gap-2 text-[11px] bg-plumCard/80 px-3.5 py-2 rounded-2xl border border-white/10">
+            <span class="flex items-center gap-1 text-slate-400"><span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span> 0%</span>
+            <span class="flex items-center gap-1 text-rose-300"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> 1–39%</span>
+            <span class="flex items-center gap-1 text-amber-300"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> 40–79%</span>
+            <span class="flex items-center gap-1 text-emerald-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> 80%+</span>
+            <span class="flex items-center gap-1 text-pink-300">✨ 100%+</span>
+          </div>
+        </div>
+
+        <!-- Calendar + Selected Day Detail Split -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Monthly Calendar Card (7 cols) -->
+          <div class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6">
+            <!-- Month Header -->
+            <div class="flex items-center justify-between mb-5">
+              <h3 id="calendarMonthTitle" class="text-lg font-bold text-white">December 2026</h3>
+              <div class="flex items-center gap-1.5">
+                <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl bg-white/5 hover:bg-pink-500/20 text-purple-200 hover:text-white transition">◀</button>
+                <button onclick="goToTodayCalendar()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-pink-500/20 text-xs font-semibold text-pink-200 transition">Today</button>
+                <button onclick="changeCalendarMonth(1)" class="p-2 rounded-xl bg-white/5 hover:bg-pink-500/20 text-purple-200 hover:text-white transition">▶</button>
+              </div>
+            </div>
+
+            <!-- Weekday Headers -->
+            <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[11px] font-semibold uppercase tracking-wider text-purple-200/50 mb-2">
+              <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+
+            <!-- Calendar Day Cells -->
+            <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <!-- Selected Day Inspector Drawer/Panel (5 cols) -->
+          <div class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 pb-4 border-b border-white/10">
+                <div>
+                  <span id="selectedDayBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-pink-500/20 text-pink-200 mb-1">Selected Day</span>
+                  <h3 id="selectedDayTitle" class="text-lg font-bold text-white">Wednesday, Dec 2, 2026</h3>
+                </div>
+                <button onclick="openManualLogModal()" class="px-3 py-1.5 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/30 text-xs font-semibold text-pink-200 transition">
+                  + Add Log
+                </button>
+              </div>
+
+              <!-- Day Progress Summary Bar -->
+              <div class="my-4 bg-obsidian/60 rounded-2xl p-4 border border-white/5">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <span id="selectedDayStatsText" class="font-semibold text-white">0h 00m / 6.0h goal</span>
+                  <span id="selectedDayPctText" class="font-bold text-pink-300">0%</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                  <div id="selectedDayProgressBar" class="h-full rounded-full bg-gradient-to-r from-pink-400 to-purple-400 transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- Session Notes Timeline -->
+              <div class="mt-4">
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-purple-200/60 mb-3">Study Sessions & Notes</h4>
+                <div id="selectedDaySessionsList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                  <!-- Populated via JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Deep Analytics Section: 14-Day Trend & Slacking Analysis -->
+        <div class="glass-card rounded-3xl p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">14-Day Study Rhythm & Slacking Detector <span>📈</span></h3>
+              <p class="text-xs text-purple-200/65">Visual comparison of daily hours vs your daily goal line</p>
+            </div>
+            <div id="analyticsVerdictPill" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-200 border border-purple-400/30">
+              Analyzing trend...
+            </div>
+          </div>
+
+          <!-- Visual Bar Chart Container -->
+          <div class="relative pt-6 pb-2">
+            <div id="analytics14DayChart" class="grid grid-cols-14 gap-1.5 sm:gap-2.5 items-end h-44" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <!-- Visual Breakdown Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6 pt-5 border-t border-white/10">
+            <div class="bg-white/5 rounded-2xl p-4">
+              <p class="text-xs text-purple-200/65">14-Day Total Studied</p>
+              <p id="analytics14Total" class="text-xl font-bold text-white mt-1 tabular-nums">0.0 hrs</p>
+            </div>
+            <div class="bg-white/5 rounded-2xl p-4">
+              <p class="text-xs text-purple-200/65">Daily Average (Last 14d)</p>
+              <p id="analytics14Avg" class="text-xl font-bold text-pink-300 mt-1 tabular-nums">0.0 hrs / day</p>
+            </div>
+            <div class="bg-white/5 rounded-2xl p-4">
+              <p class="text-xs text-purple-200/65">Best Day (Last 14d)</p>
+              <p id="analytics14Best" class="text-xl font-bold text-emerald-300 mt-1 tabular-nums">—</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 4: SETTINGS & RINGTONE AUDIO STUDIO                  -->
+      <!-- ========================================================= -->
+      <section id="view-settings" class="view-section hidden max-w-4xl mx-auto space-y-6">
+        <div>
+          <h2 class="text-2xl font-bold text-white flex items-center gap-2">Settings & Ringtone Studio <span>🎀</span></h2>
+          <p class="text-xs text-purple-200/65">Customize your daily target, cloud auto-sync, chimes, custom audio uploads, and backups</p>
+        </div>
+
+        <!-- Cloud Auto-Sync (PC <-> iPhone Real-Time Firebase Firestore) -->
+        <div class="glass-card rounded-3xl p-6 space-y-4 border border-pink-400/25 relative overflow-hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">Cloud Auto-Sync (PC ↔ iPhone) <span>☁️✨</span></h3>
+              <p class="text-xs text-purple-200/65">Link your free Google Firebase Firestore database so your PC & iPhone stay 100% synced in real time</p>
+            </div>
+            <div id="cloudStatusBadge" class="self-start sm:self-auto px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/10 text-purple-200 border border-white/15 flex items-center gap-2">
+              <span id="cloudStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+              <span id="cloudStatusText">Offline Local Only</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-1">
+            <div class="md:col-span-7">
+              <label for="firebaseConfigInput" class="block text-xs font-medium text-pink-200/85 mb-1.5">
+                1. Paste Firebase Web App Config (JSON or JS snippet)
+              </label>
+              <textarea
+                id="firebaseConfigInput"
+                rows="4"
+                placeholder='const firebaseConfig = { apiKey: "AIza...", authDomain: "...", projectId: "..." };'
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-obsidian/80 border border-pink-300/20 focus:border-pink-400 text-xs font-mono text-pink-100 placeholder-purple-200/30 outline-none transition"
+              ></textarea>
+            </div>
+
+            <div class="md:col-span-5 flex flex-col justify-between space-y-3">
+              <div>
+                <label for="syncPasscodeInput" class="block text-xs font-medium text-pink-200/85 mb-1.5">
+                  2. Personal Sync Room Passcode
+                </label>
+                <input
+                  type="text"
+                  id="syncPasscodeInput"
+                  placeholder="e.g., sakura-starlight-2026"
+                  class="w-full px-3.5 py-2.5 rounded-2xl bg-obsidian/80 border border-pink-300/20 focus:border-pink-400 text-xs font-mono text-white placeholder-purple-200/30 outline-none transition"
+                />
+                <p class="text-[11px] text-purple-200/55 mt-1.5">Use the exact same passcode on both your PC and iPhone XS.</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="connectCloudSyncFromUI()" class="flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-400 hover:to-purple-400 text-white text-xs font-bold shadow-lg shadow-pink-500/25 transition active:scale-95">
+                  ☁️ Connect & Sync Now
+                </button>
+                <button id="disconnectCloudBtn" onclick="disconnectCloudSync()" class="hidden py-2.5 px-3.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-semibold text-rose-200 transition">
+                  Disconnect
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Goal Configuration -->
+        <div class="glass-card rounded-3xl p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">Daily Study Target <span>🎯</span></h3>
+              <p class="text-xs text-purple-200/65">Applies to <strong class="text-pink-300">today and future days only</strong> — past calendar colors stay preserved!</p>
+            </div>
+            <div class="text-2xl font-extrabold text-pink-300 tabular-nums" id="settingsGoalDisplay">6.0 hrs / day</div>
+          </div>
+
+          <div class="flex items-center gap-4 pt-2">
+            <span class="text-xs text-purple-200/60">1h</span>
+            <input type="range" id="dailyGoalSlider" min="1" max="14" step="0.5" value="6" oninput="previewGoalSlider(this.value)" class="flex-1" />
+            <span class="text-xs text-purple-200/60">14h</span>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button onclick="saveNewDailyGoal()" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-400 hover:to-purple-400 text-white text-xs font-semibold shadow-lg shadow-pink-500/25 transition active:scale-95">
+              Save Goal for Today & Future ✨
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringtone Studio -->
+        <div class="glass-card rounded-3xl p-6 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">Ringtone & Chime Studio <span>🔔</span></h3>
+              <p class="text-xs text-purple-200/65">Pick distinct built-in chimes or upload your own custom MP3/WAV ringtones</p>
+            </div>
+            <!-- Master Volume -->
+            <div class="flex items-center gap-3 bg-white/5 px-4 py-2 rounded-2xl border border-white/10">
+              <span class="text-xs text-purple-200/75">🔊 Volume</span>
+              <input type="range" id="masterVolumeSlider" min="0" max="1" step="0.05" value="0.8" onchange="updateMasterVolume(this.value)" class="w-24" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Study Timer End Sound -->
+            <div class="bg-obsidian/60 rounded-2xl p-5 border border-pink-300/15 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-pink-200">🌸 Study Timer End Ringtone</span>
+                <button onclick="playConfiguredRingtone('study')" class="px-3 py-1 rounded-xl bg-pink-500/20 hover:bg-pink-500/35 text-xs font-semibold text-pink-200 border border-pink-400/30 transition">
+                  ▶ Test
+                </button>
+              </div>
+
+              <div>
+                <label class="block text-xs text-purple-200/65 mb-1.5">Built-in Melodies</label>
+                <select id="studySoundSelect" onchange="selectBuiltinSound('study', this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-plumElevated border border-white/10 text-sm text-white outline-none focus:border-pink-400">
+                  <option value="sakura_harp">🌸 Sakura Harp Arpeggio</option>
+                  <option value="velvet_marimba">🎀 Velvet Marimba Chord</option>
+                  <option value="crystal_bell">✨ Crystal Starlight Bell</option>
+                  <option value="midnight_bowl">🔮 Midnight Singing Bowl</option>
+                  <option value="custom" disabled>🎵 Custom Uploaded Audio</option>
+                </select>
+              </div>
+
+              <div class="pt-2 border-t border-white/10">
+                <label class="block text-xs text-purple-200/65 mb-2">Or Upload Your Own Ringtone (.mp3, .wav, .ogg)</label>
+                <div class="flex items-center gap-2">
+                  <label class="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-pink-500/15 border border-dashed border-pink-300/30 text-xs font-medium text-pink-200 text-center transition">
+                    <span>📁 Choose Audio File</span>
+                    <input type="file" accept="audio/*" onchange="handleCustomAudioUpload('study', event)" class="hidden" />
+                  </label>
+                  <button id="clearCustomStudyBtn" onclick="clearCustomAudio('study')" class="hidden px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 border border-rose-400/25">
+                    Remove
+                  </button>
+                </div>
+                <p id="customStudyFileLabel" class="text-[11px] text-purple-200/55 mt-1.5 truncate">No custom file uploaded</p>
+              </div>
+            </div>
+
+            <!-- Break Timer End Sound -->
+            <div class="bg-obsidian/60 rounded-2xl p-5 border border-purple-300/15 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-purple-200">☕ Break Timer End Ringtone</span>
+                <button onclick="playConfiguredRingtone('break')" class="px-3 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/35 text-xs font-semibold text-purple-200 border border-purple-400/30 transition">
+                  ▶ Test
+                </button>
+              </div>
+
+              <div>
+                <label class="block text-xs text-purple-200/65 mb-1.5">Built-in Melodies</label>
+                <select id="breakSoundSelect" onchange="selectBuiltinSound('break', this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-plumElevated border border-white/10 text-sm text-white outline-none focus:border-purple-400">
+                  <option value="crystal_bell">✨ Crystal Starlight Bell</option>
+                  <option value="sakura_harp">🌸 Sakura Harp Arpeggio</option>
+                  <option value="velvet_marimba">🎀 Velvet Marimba Chord</option>
+                  <option value="midnight_bowl">🔮 Midnight Singing Bowl</option>
+                  <option value="custom" disabled>🎵 Custom Uploaded Audio</option>
+                </select>
+              </div>
+
+              <div class="pt-2 border-t border-white/10">
+                <label class="block text-xs text-purple-200/65 mb-2">Or Upload Your Own Ringtone (.mp3, .wav, .ogg)</label>
+                <div class="flex items-center gap-2">
+                  <label class="flex-1 cursor-pointer px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-purple-500/15 border border-dashed border-purple-300/30 text-xs font-medium text-purple-200 text-center transition">
+                    <span>📁 Choose Audio File</span>
+                    <input type="file" accept="audio/*" onchange="handleCustomAudioUpload('break', event)" class="hidden" />
+                  </label>
+                  <button id="clearCustomBreakBtn" onclick="clearCustomAudio('break')" class="hidden px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 border border-rose-400/25">
+                    Remove
+                  </button>
+                </div>
+                <p id="customBreakFileLabel" class="text-[11px] text-purple-200/55 mt-1.5 truncate">No custom file uploaded</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Backup, Restore & Sample Data -->
+        <div class="glass-card rounded-3xl p-6 space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-white flex items-center gap-2">Data Vault & Backup <span>💾</span></h3>
+            <p class="text-xs text-purple-200/65">Your progress auto-saves locally. Export a JSON backup anytime for extra safety.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button onclick="exportBackupJSON()" class="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white flex items-center gap-2 transition">
+              <span>⬇️</span> Export Backup (.json)
+            </button>
+
+            <label class="cursor-pointer px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white flex items-center gap-2 transition">
+              <span>⬆️</span> Import Backup (.json)
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+
+            <button onclick="loadSampleDemoData()" class="px-4 py-2.5 rounded-2xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/25 text-xs font-semibold text-pink-200 flex items-center gap-2 transition">
+              <span>✨</span> Load Sample History
+            </button>
+
+            <button onclick="promptResetAllData()" class="px-4 py-2.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-xs font-semibold text-rose-300 flex items-center gap-2 transition ml-auto">
+              <span>🗑️</span> Reset All Data
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Tab Bar (iOS Floating Glass Dock) -->
+    <nav style="padding-bottom:max(0.5rem, env(safe-area-inset-bottom))" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#130E1C]/90 backdrop-blur-2xl border-t border-pink-200/15 px-3 py-2 flex items-center justify-around">
+      <button data-view="home" onclick="switchView('home')" class="mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-[11px] font-medium">
+        <span class="text-lg">🏠</span>
+        <span>Home</span>
+      </button>
+      <button data-view="timer" onclick="switchView('timer')" class="mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-[11px] font-medium">
+        <span class="text-lg">⏱️</span>
+        <span>Timer</span>
+      </button>
+      <button data-view="calendar" onclick="switchView('calendar')" class="mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-[11px] font-medium">
+        <span class="text-lg">📅</span>
+        <span>Calendar</span>
+      </button>
+      <button data-view="settings" onclick="switchView('settings')" class="mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-[11px] font-medium">
+        <span class="text-lg">🎀</span>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Manual Session Log Modal (Replaces prompt/confirm) -->
+  <div id="manualLogModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-6 max-w-md w-full border border-pink-400/30 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Log Study Session 💌</h3>
+        <button onclick="closeManualLogModal()" class="text-purple-200/60 hover:text-white">✕</button>
+      </div>
+      <p id="manualLogDateLabel" class="text-xs text-pink-300">For Dec 2, 2026</p>
+
+      <div>
+        <label class="block text-xs text-purple-200/75 mb-1">Duration (Minutes)</label>
+        <input type="number" id="manualMinutesInput" min="1" max="720" value="45" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white outline-none focus:border-pink-400" />
+      </div>
+
+      <div>
+        <label class="block text-xs text-purple-200/75 mb-1">What did you study?</label>
+        <input type="text" id="manualNoteInput" placeholder="e.g., Linear Algebra practice problems" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white outline-none focus:border-pink-400" />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeManualLogModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs text-purple-200">Cancel</button>
+        <button onclick="submitManualLog()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-purple-500 text-xs font-semibold text-white">Save Session ✨</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal -->
+  <div id="confirmResetModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-6 max-w-sm w-full border border-rose-400/35 space-y-4 text-center">
+      <div class="text-3xl">🥀</div>
+      <h3 class="text-base font-bold text-white">Reset All Study Data?</h3>
+      <p class="text-xs text-purple-200/70">This will clear all logged sessions and history. Export a JSON backup first if you want to keep your records!</p>
+      <div class="flex justify-center gap-3 pt-2">
+        <button onclick="document.getElementById('confirmResetModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl bg-white/10 text-xs font-semibold text-white">Keep My Data</button>
+        <button onclick="executeResetAllData()" class="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-xs font-semibold text-white">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. APPLICATION STATE & STORAGE ARCHITECTURE
+       ========================================================================== */
+    const STORAGE_KEY = 'sakura_focus_app_state_v1';
+    const CLOUD_CFG_KEY = 'sakura_focus_cloud_cfg_v1';
+    const DB_NAME = 'SakuraFocusAudioDB';
+    const DB_STORE = 'customRingtones';
+
+    // Format YYYY-MM-DD in local timezone
+    function getLocalDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    const defaultState = {
+      settings: {
+        currentDailyGoalHours: 6.0,
+        studySound: 'sakura_harp',
+        breakSound: 'crystal_bell',
+        customStudyFileName: '',
+        customBreakFileName: '',
+        volume: 0.8
+      },
+      // Map of "YYYY-MM-DD": { goalSeconds: number, sessions: [{ id, startTime, endTime, durationSeconds, note, mode }] }
+      days: {}
+    };
+
+    let appState = loadAppState();
+    let currentView = 'home';
+    let calendarMonthDate = new Date();
+    let selectedCalendarDateKey = getLocalDateKey(new Date());
+
+    // Live Timer Runtime State
+    const timerState = {
+      mode: '25_5',          // '25_5' | '50_10' | 'free'
+      phase: 'idle',         // 'idle' | 'study' | 'overtime' | 'break' | 'break_done'
+      isRunning: false,
+      elapsedStudySec: 0,    // Total study seconds accumulated in active block (including overtime)
+      targetStudySec: 25 * 60,
+      targetBreakSec: 5 * 60,
+      remainingBreakSec: 5 * 60,
+      sessionStartTime: null,
+      lastTickTimestamp: null,
+      intervalId: null,
+      pipWindow: null
+    };
+
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...defaultState.settings, ...(parsed.settings || {}) },
+          days: parsed.days || {},
+          updatedAt: parsed.updatedAt || 0
+        };
+      } catch (err) {
+        console.error('Failed to load state:', err);
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveAppState(skipCloudPush = false) {
+      try {
+        appState.updatedAt = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        if (!skipCloudPush && cloudRuntime.connected) {
+          pushStateToCloud();
+        }
+      } catch (err) {
+        showToast('Storage warning: Could not save to browser storage.', 'rose');
+      }
+    }
+
+    // Ensure a day record exists, locking in its historical goal if newly created
+    function ensureDayRecord(dateKey) {
+      if (!appState.days[dateKey]) {
+        appState.days[dateKey] = {
+          goalSeconds: Math.round(appState.settings.currentDailyGoalHours * 3600),
+          sessions: []
+        };
+      }
+      return appState.days[dateKey];
+    }
+
+    // Calculate total logged seconds for a date (including active live study seconds if dateKey === today)
+    function getDayTotalSeconds(dateKey) {
+      const rec = appState.days[dateKey];
+      const savedSec = rec ? rec.sessions.reduce((acc, s) => acc + (s.durationSeconds || 0), 0) : 0;
+      if (dateKey === getLocalDateKey(new Date()) && (timerState.phase === 'study' || timerState.phase === 'overtime')) {
+        return savedSec + timerState.elapsedStudySec;
+      }
+      return savedSec;
+    }
+
+    function getDayGoalSeconds(dateKey) {
+      if (appState.days[dateKey] && typeof appState.days[dateKey].goalSeconds === 'number') {
+        return appState.days[dateKey].goalSeconds;
+      }
+      return Math.round(appState.settings.currentDailyGoalHours * 3600);
+    }
+
+    /* ==========================================================================
+       2. INDEXEDDB FOR PERMANENT CUSTOM AUDIO RINGTONES + WEB AUDIO SYNTH
+       ========================================================================== */
+    function openAudioDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) {
+            db.createObjectStore(DB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveCustomAudioBlob(slot, blob) {
+      const db = await openAudioDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(blob, slot);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getCustomAudioBlob(slot) {
+      const db = await openAudioDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readonly');
+        const req = tx.objectStore(DB_STORE).get(slot);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteCustomAudioBlob(slot) {
+      const db = await openAudioDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).delete(slot);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // Play pleasant Apple-style Web Audio chimes or uploaded audio file
+    let sharedAudioCtx = null;
+    function getAudioContext() {
+      if (!sharedAudioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume();
+      }
+      return sharedAudioCtx;
+    }
+
+    async function playConfiguredRingtone(slot) {
+      const soundChoice = slot === 'study' ? appState.settings.studySound : appState.settings.breakSound;
+      const vol = appState.settings.volume ?? 0.8;
+
+      if (soundChoice === 'custom') {
+        try {
+          const blob = await getCustomAudioBlob(slot);
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            const audio = new Audio(url);
+            audio.volume = vol;
+            audio.onended = () => URL.revokeObjectURL(url);
+            await audio.play();
+            return;
+          }
+        } catch (e) {
+          console.warn('Custom audio playback fallback to synth:', e);
+        }
+      }
+
+      playSynthesizedChime(soundChoice === 'custom' ? 'sakura_harp' : soundChoice, vol);
+    }
+
+    function playSynthesizedChime(preset, volume = 0.8) {
+      try {
+        const ctx = getAudioContext();
+        const now = ctx.currentTime;
+
+        const presets = {
+          sakura_harp: {
+            notes: [523.25, 659.25, 783.99, 987.77, 1318.51], // Cmaj9 dreamy harp
+            step: 0.13,
+            dur: 1.6,
+            type: 'sine'
+          },
+          velvet_marimba: {
+            notes: [440, 554.37, 659.25, 880], // A major warm marimba
+            step: 0.16,
+            dur: 0.9,
+            type: 'triangle'
+          },
+          crystal_bell: {
+            notes: [1046.5, 1318.51, 1567.98], // High sparkling bell
+            step: 0.18,
+            dur: 1.8,
+            type: 'sine'
+          },
+          midnight_bowl: {
+            notes: [293.66, 440, 587.33], // Deep resonant D5 bowl
+            step: 0.25,
+            dur: 2.4,
+            type: 'sine'
+          }
+        };
+
+        const cfg = presets[preset] || presets.sakura_harp;
+        cfg.notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = cfg.type;
+          osc.frequency.setValueAtTime(freq, now + idx * cfg.step);
+
+          const start = now + idx * cfg.step;
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.05, volume * 0.28), start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + cfg.dur);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + cfg.dur + 0.05);
+        });
+      } catch (e) {
+        console.error('Synth chime error:', e);
+      }
+    }
+
+    /* ==========================================================================
+       3. TIMER & OVERTIME ENGINE
+       ========================================================================== */
+    function formatMMSS(totalSeconds) {
+      const abs = Math.max(0, Math.floor(totalSeconds));
+      const hrs = Math.floor(abs / 3600);
+      const mins = Math.floor((abs % 3600) / 60);
+      const secs = abs % 60;
+      if (hrs > 0) {
+        return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatHumanHours(totalSeconds) {
+      const hrs = Math.floor(totalSeconds / 3600);
+      const mins = Math.floor((totalSeconds % 3600) / 60);
+      if (hrs === 0) return `${mins}m`;
+      return `${hrs}h ${String(mins).padStart(2, '0')}m`;
+    }
+
+    function setTimerMode(newMode) {
+      if (timerState.isRunning || timerState.elapsedStudySec > 0) {
+        showToast('Finish or reset your active timer before switching modes 🌸', 'pink');
+        return;
+      }
+      timerState.mode = newMode;
+      timerState.phase = 'idle';
+      timerState.elapsedStudySec = 0;
+
+      if (newMode === '25_5') {
+        timerState.targetStudySec = 25 * 60;
+        timerState.targetBreakSec = 5 * 60;
+      } else if (newMode === '50_10') {
+        timerState.targetStudySec = 50 * 60;
+        timerState.targetBreakSec = 10 * 60;
+      } else {
+        timerState.targetStudySec = 0;
+        timerState.targetBreakSec = 0;
+      }
+      timerState.remainingBreakSec = timerState.targetBreakSec;
+      updateTimerUI();
+    }
+
+    function handlePrimaryTimerAction() {
+      // Unlock audio context on user gesture
+      getAudioContext();
+
+      if (timerState.phase === 'idle' || timerState.phase === 'break_done') {
+        // Start fresh study session
+        timerState.phase = 'study';
+        timerState.elapsedStudySec = 0;
+        timerState.sessionStartTime = new Date().toISOString();
+        startTicker();
+        showToast('Focus session started! You got this 💖', 'pink');
+      } else if (timerState.isRunning) {
+        // Pause active phase
+        pauseTicker();
+      } else {
+        // Resume paused study, overtime, or break
+        startTicker();
+      }
+      updateTimerUI();
+    }
+
+    function startTicker() {
+      if (timerState.intervalId) clearInterval(timerState.intervalId);
+      timerState.isRunning = true;
+      timerState.lastTickTimestamp = Date.now();
+      timerState.intervalId = setInterval(onTimerTick, 250);
+    }
+
+    function pauseTicker() {
+      timerState.isRunning = false;
+      if (timerState.intervalId) {
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+      }
+      updateTimerUI();
+    }
+
+    function onTimerTick() {
+      if (!timerState.isRunning) return;
+      const now = Date.now();
+      const deltaSec = Math.floor((now - timerState.lastTickTimestamp) / 1000);
+      if (deltaSec < 1) return;
+
+      timerState.lastTickTimestamp += deltaSec * 1000;
+
+      if (timerState.phase === 'study') {
+        timerState.elapsedStudySec += deltaSec;
+
+        // Check if timed Pomodoro target reached -> transition smoothly to OVERTIME
+        if (timerState.mode !== 'free' && timerState.elapsedStudySec >= timerState.targetStudySec) {
+          timerState.phase = 'overtime';
+          playConfiguredRingtone('study');
+          showToast('Target reached! Entering OVERTIME — keep flowing or click Start Break ✨', 'pink');
+        }
+      } else if (timerState.phase === 'overtime') {
+        timerState.elapsedStudySec += deltaSec;
+      } else if (timerState.phase === 'break') {
+        timerState.remainingBreakSec = Math.max(0, timerState.remainingBreakSec - deltaSec);
+        if (timerState.remainingBreakSec === 0) {
+          pauseTicker();
+          timerState.phase = 'break_done';
+          playConfiguredRingtone('break');
+          showToast('Break complete! Click Start Study whenever you are ready ☕🌸', 'purple');
+        }
+      }
+
+      updateTimerUI();
+      updateSidebarAndHomeLive();
+    }
+
+    // Logs the completed study block to today's record
+    function commitActiveStudySession() {
+      if (timerState.elapsedStudySec < 5) {
+        timerState.elapsedStudySec = 0;
+        return false;
+      }
+      const todayKey = getLocalDateKey(new Date());
+      const dayRec = ensureDayRecord(todayKey);
+      const noteInput = document.getElementById('studyTopicInput');
+      const noteText = (noteInput ? noteInput.value.trim() : '') || 'Focused Study Session';
+
+      const modeLabels = { '25_5': '25/5 Pomodoro', '50_10': '50/10 Deep Focus', 'free': 'Free Run' };
+      const overtimeSec = (timerState.mode !== 'free' && timerState.elapsedStudySec > timerState.targetStudySec)
+        ? (timerState.elapsedStudySec - timerState.targetStudySec)
+        : 0;
+
+      dayRec.sessions.push({
+        id: 'sess_' + Date.now(),
+        startTime: timerState.sessionStartTime || new Date(Date.now() - timerState.elapsedStudySec * 1000).toISOString(),
+        endTime: new Date().toISOString(),
+        durationSeconds: timerState.elapsedStudySec,
+        overtimeSeconds: overtimeSec,
+        note: noteText,
+        mode: modeLabels[timerState.mode] || 'Focus'
+      });
+
+      saveAppState();
+      timerState.elapsedStudySec = 0;
+      timerState.sessionStartTime = null;
+      return true;
+    }
+
+    // User explicitly clicks "Start Break" -> saves study block, stops adding study time, begins break countdown
+    function startBreakPhase() {
+      if (timerState.mode === 'free') return;
+      const saved = commitActiveStudySession();
+      pauseTicker();
+
+      timerState.phase = 'break';
+      timerState.remainingBreakSec = timerState.targetBreakSec;
+      startTicker();
+
+      updateTimerUI();
+      refreshAllViews();
+      showToast(saved ? 'Study logged! Enjoy your break ☕✨' : 'Starting break timer ☕', 'purple');
+    }
+
+    // User clicks "Finish & Log" -> saves study block and returns timer to idle
+    function finishAndSaveSession() {
+      const saved = commitActiveStudySession();
+      pauseTicker();
+      timerState.phase = 'idle';
+      timerState.remainingBreakSec = timerState.targetBreakSec;
+
+      updateTimerUI();
+      refreshAllViews();
+      if (saved) {
+        showToast('Study session saved to your calendar! 💖', 'emerald');
+      } else {
+        showToast('Session too short to log (under 5s). Timer reset.', 'pink');
+      }
+    }
+
+    function resetCurrentTimer() {
+      pauseTicker();
+      timerState.phase = 'idle';
+      timerState.elapsedStudySec = 0;
+      timerState.remainingBreakSec = timerState.targetBreakSec;
+      timerState.sessionStartTime = null;
+      updateTimerUI();
+      updateSidebarAndHomeLive();
+    }
+
+    /* ==========================================================================
+       4. TIMER & MINI-POPOUT UI RENDERING
+       ========================================================================== */
+    function updateTimerUI() {
+      // Update Mode Pills
+      ['25_5', '50_10', 'free'].forEach(m => {
+        const btn = document.getElementById(`modeBtn-${m}`);
+        if (!btn) return;
+        if (timerState.mode === m) {
+          btn.className = 'mode-pill py-3 px-3 rounded-2xl text-xs sm:text-sm font-bold bg-gradient-to-r from-pink-500/30 to-purple-500/30 text-white border border-pink-400/45 shadow-lg shadow-pink-500/15 transition-all';
+        } else {
+          btn.className = 'mode-pill py-3 px-3 rounded-2xl text-xs sm:text-sm font-medium text-purple-200/65 hover:text-white hover:bg-white/5 transition-all';
+        }
+      });
+
+      const clockEl = document.getElementById('mainTimerClock');
+      const subEl = document.getElementById('timerSubReadout');
+      const badgeEl = document.getElementById('timerPhaseBadge');
+      const overtimeBanner = document.getElementById('overtimeBanner');
+      const stageCard = document.getElementById('timerStageCard');
+      const circleEl = document.getElementById('timerProgressCircle');
+      const mainBtn = document.getElementById('timerMainBtn');
+      const breakBtn = document.getElementById('timerStartBreakBtn');
+      const finishBtn = document.getElementById('timerFinishSaveBtn');
+
+      const CIRCUMFERENCE = 653.45; // 2 * PI * 104
+      let mainDisplayStr = '25:00';
+      let ringRatio = 1;
+
+      // Live Nav Badges
+      const navLive = document.getElementById('navLiveBadge');
+      const mobLive = document.getElementById('mobileLivePill');
+      if (timerState.isRunning) {
+        navLive?.classList.remove('hidden');
+        mobLive?.classList.remove('hidden');
+      } else {
+        navLive?.classList.add('hidden');
+        mobLive?.classList.add('hidden');
+      }
+
+      // Reset visual styles
+      overtimeBanner.classList.add('hidden');
+      stageCard.classList.remove('animate-overtime-glow', 'border-pink-400/50');
+      circleEl.setAttribute('stroke', 'url(#timerDialGrad)');
+
+      if (timerState.phase === 'idle') {
+        if (timerState.mode === 'free') {
+          mainDisplayStr = '00:00';
+          badgeEl.textContent = '🦋 Free Run • Open Ended';
+          subEl.textContent = 'Counts up continuously until you finish';
+          ringRatio = 0;
+        } else {
+          mainDisplayStr = formatMMSS(timerState.targetStudySec);
+          badgeEl.textContent = `✨ Study Session • ${timerState.targetStudySec / 60} Min`;
+          subEl.textContent = 'Adds directly to today\'s goal 💖';
+          ringRatio = 1;
+        }
+        mainBtn.textContent = '▶ Start Study';
+        breakBtn.classList.add('hidden');
+        finishBtn.classList.add('hidden');
+      }
+      else if (timerState.phase === 'study') {
+        if (timerState.mode === 'free') {
+          mainDisplayStr = formatMMSS(timerState.elapsedStudySec);
+          badgeEl.textContent = '🦋 Free Run • Focusing';
+          subEl.textContent = 'Every second is counting toward today\'s goal ✨';
+          ringRatio = (timerState.elapsedStudySec % 3600) / 3600;
+          breakBtn.classList.add('hidden');
+        } else {
+          const rem = Math.max(0, timerState.targetStudySec - timerState.elapsedStudySec);
+          mainDisplayStr = formatMMSS(rem);
+          badgeEl.textContent = `🌸 Focus Block • ${timerState.targetStudySec / 60} Min`;
+          subEl.textContent = `Elapsed: ${formatMMSS(timerState.elapsedStudySec)}`;
+          ringRatio = rem / timerState.targetStudySec;
+          breakBtn.classList.remove('hidden');
+        }
+        mainBtn.textContent = timerState.isRunning ? '⏸ Pause' : '▶ Resume Study';
+        finishBtn.classList.remove('hidden');
+      }
+      else if (timerState.phase === 'overtime') {
+        const overtimeSec = timerState.elapsedStudySec - timerState.targetStudySec;
+        mainDisplayStr = `+${formatMMSS(overtimeSec)}`;
+        overtimeBanner.classList.remove('hidden');
+        stageCard.classList.add('animate-overtime-glow', 'border-pink-400/50');
+        badgeEl.textContent = '🔥 Deep Flow • Overtime Active';
+        subEl.textContent = `Total session time: ${formatMMSS(timerState.elapsedStudySec)} (still logging!)`;
+        ringRatio = 1;
+        mainBtn.textContent = timerState.isRunning ? '⏸ Pause' : '▶ Resume';
+        breakBtn.classList.remove('hidden');
+        finishBtn.classList.remove('hidden');
+      }
+      else if (timerState.phase === 'break') {
+        mainDisplayStr = formatMMSS(timerState.remainingBreakSec);
+        circleEl.setAttribute('stroke', 'url(#breakDialGrad)');
+        badgeEl.textContent = `☕ Rest Break • ${timerState.targetBreakSec / 60} Min`;
+        subEl.textContent = 'Study timer paused — recharge your mind 🌸';
+        ringRatio = timerState.targetBreakSec > 0 ? (timerState.remainingBreakSec / timerState.targetBreakSec) : 0;
+        mainBtn.textContent = timerState.isRunning ? '⏸ Pause Break' : '▶ Resume Break';
+        breakBtn.classList.add('hidden');
+        finishBtn.classList.add('hidden');
+      }
+      else if (timerState.phase === 'break_done') {
+        mainDisplayStr = '00:00';
+        circleEl.setAttribute('stroke', 'url(#breakDialGrad)');
+        badgeEl.textContent = '✨ Break Complete!';
+        subEl.textContent = 'Ready for your next focus block?';
+        ringRatio = 0;
+        mainBtn.textContent = '▶ Start Study';
+        breakBtn.classList.add('hidden');
+        finishBtn.classList.add('hidden');
+      }
+
+      clockEl.textContent = mainDisplayStr;
+      const offset = CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, ringRatio)));
+      circleEl.setAttribute('stroke-dashoffset', offset.toFixed(2));
+
+      syncMiniWidgets(mainDisplayStr);
+      if (standRuntime.active) {
+        updateStandModeUI(mainDisplayStr, ringRatio);
+      }
+    }
+
+    /* ==========================================================================
+       4B. APPLE STANDBY LANDSCAPE STAND MODE (WAKE LOCK + PIXEL SHIFT)
+       ========================================================================== */
+    const standRuntime = {
+      active: false,
+      wakeLockSentinel: null,
+      pixelShiftInterval: null,
+      wallClockInterval: null,
+      shiftStep: 0
+    };
+
+    const PIXEL_SHIFT_OFFSETS = [
+      [0, 0],
+      [2, 1],
+      [1, -2],
+      [-2, -1],
+      [-1, 2]
+    ];
+
+    async function enterStandMode() {
+      standRuntime.active = true;
+      const overlay = document.getElementById('standModeOverlay');
+      overlay.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      // Attempt native fullscreen gracefully
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (e) {
+        console.info('Native fullscreen unavailable, using viewport overlay.');
+      }
+
+      // Attempt landscape orientation lock on supported mobile browsers
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (e) {
+        // iOS Safari relies on physical rotation; handled gracefully
+      }
+
+      // Request Screen Wake Lock so iPhone XS stays awake on stand
+      await requestStandWakeLock();
+
+      // Start wall clock & 60-second OLED pixel shift
+      updateStandWallClock();
+      if (standRuntime.wallClockInterval) clearInterval(standRuntime.wallClockInterval);
+      standRuntime.wallClockInterval = setInterval(updateStandWallClock, 1000);
+
+      if (standRuntime.pixelShiftInterval) clearInterval(standRuntime.pixelShiftInterval);
+      standRuntime.pixelShiftInterval = setInterval(() => {
+        standRuntime.shiftStep = (standRuntime.shiftStep + 1) % PIXEL_SHIFT_OFFSETS.length;
+        const [dx, dy] = PIXEL_SHIFT_OFFSETS[standRuntime.shiftStep];
+        const container = document.getElementById('standPixelShiftContainer');
+        if (container) container.style.transform = `translate(${dx}px, ${dy}px)`;
+      }, 60000);
+
+      updateTimerUI();
+      showToast('Landscape Stand Mode active 🌸 Screen Awake!', 'pink');
+    }
+
+    async function exitStandMode() {
+      standRuntime.active = false;
+      const overlay = document.getElementById('standModeOverlay');
+      overlay.classList.add('hidden');
+      document.body.style.overflow = '';
+
+      if (standRuntime.wallClockInterval) {
+        clearInterval(standRuntime.wallClockInterval);
+        standRuntime.wallClockInterval = null;
+      }
+      if (standRuntime.pixelShiftInterval) {
+        clearInterval(standRuntime.pixelShiftInterval);
+        standRuntime.pixelShiftInterval = null;
+      }
+      const container = document.getElementById('standPixelShiftContainer');
+      if (container) container.style.transform = 'translate(0px, 0px)';
+
+      if (standRuntime.wakeLockSentinel) {
+        try {
+          await standRuntime.wakeLockSentinel.release();
+        } catch (e) {}
+        standRuntime.wakeLockSentinel = null;
+      }
+
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (e) {}
+
+      try {
+        if (screen.orientation && screen.orientation.unlock) {
+          screen.orientation.unlock();
+        }
+      } catch (e) {}
+    }
+
+    async function requestStandWakeLock() {
+      const badge = document.getElementById('standWakeBadge');
+      if ('wakeLock' in navigator) {
+        try {
+          standRuntime.wakeLockSentinel = await navigator.wakeLock.request('screen');
+          if (badge) {
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>Wake Lock Active</span>`;
+          }
+          return;
+        } catch (err) {
+          console.info('Wake lock request blocked:', err);
+        }
+      }
+      if (badge) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-pink-400 animate-pulse"></span><span>Stand Display On</span>`;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (standRuntime.active && document.visibilityState === 'visible') {
+        requestStandWakeLock();
+      }
+    });
+
+    function updateStandWallClock() {
+      const el = document.getElementById('standWallClock');
+      if (!el) return;
+      el.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    let _standBarsCache = '';
+    function updateStandModeUI(displayTimeStr, ringRatio) {
+      const $ = (id) => document.getElementById(id);
+      const clockEl = $('standClockText');
+      if (!clockEl) return;
+
+      clockEl.textContent = displayTimeStr;
+      clockEl.classList.toggle('sm', displayTimeStr.length > 5);
+
+      const circleEl = $('standTimerCircle');
+      circleEl.setAttribute('stroke-dashoffset', (653.45 * (1 - Math.max(0, Math.min(1, ringRatio)))).toFixed(2));
+      const onBreak = timerState.phase === 'break' || timerState.phase === 'break_done';
+      circleEl.setAttribute('stroke', onBreak ? 'url(#standBreakGrad)' : 'url(#standTimerGrad)');
+
+      const isOvertime = timerState.phase === 'overtime';
+      $('standOvertimeBadge').classList.toggle('hidden', !isOvertime);
+      $('standLeftCard').classList.toggle('ot', isOvertime);
+
+      const modeTag = timerState.mode === 'free' ? 'FREE' : timerState.mode.replace('_', '/');
+      const primary = $('standPrimaryBtn');
+      const breakBtn = $('standBreakBtn');
+      const finishBtn = $('standFinishBtn');
+      const canBreak = timerState.mode !== 'free';
+
+      if (timerState.phase === 'idle') {
+        $('standPhaseLabel').textContent = `READY · ${modeTag}`;
+        primary.textContent = '▶ Start';
+        breakBtn.classList.add('hidden'); finishBtn.classList.add('hidden');
+      } else if (timerState.phase === 'study') {
+        $('standPhaseLabel').textContent = `FOCUS · ${modeTag}`;
+        primary.textContent = timerState.isRunning ? '⏸ Pause' : '▶ Resume';
+        breakBtn.classList.toggle('hidden', !canBreak); finishBtn.classList.remove('hidden');
+      } else if (timerState.phase === 'overtime') {
+        $('standPhaseLabel').textContent = `TOTAL ${formatMMSS(timerState.elapsedStudySec)}`;
+        primary.textContent = timerState.isRunning ? '⏸ Pause' : '▶ Resume';
+        breakBtn.classList.remove('hidden'); finishBtn.classList.remove('hidden');
+      } else if (timerState.phase === 'break') {
+        $('standPhaseLabel').textContent = 'BREAK ☕';
+        primary.textContent = timerState.isRunning ? '⏸ Pause' : '▶ Resume';
+        breakBtn.classList.add('hidden'); finishBtn.classList.add('hidden');
+      } else {
+        $('standPhaseLabel').textContent = 'BREAK DONE ✨';
+        primary.textContent = '▶ Start';
+        breakBtn.classList.add('hidden'); finishBtn.classList.add('hidden');
+      }
+
+      // ---- stats
+      const now = new Date();
+      const todayKey = getLocalDateKey(now);
+      const todaySec = getDayTotalSeconds(todayKey);
+      const todayGoal = getDayGoalSeconds(todayKey);
+      const dailyRaw = todayGoal > 0 ? Math.round((todaySec / todayGoal) * 100) : 0;
+
+      let weekSec = 0, weekGoal = 0, barsHTML = '';
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const k = getLocalDateKey(d);
+        const s = getDayTotalSeconds(k), g = getDayGoalSeconds(k);
+        weekSec += s; weekGoal += g;
+        const pct = g > 0 ? Math.round((s / g) * 100) : 0;
+        const h = pct > 0 ? Math.max(10, Math.min(100, pct)) : 0;
+        let bg = 'transparent', glow = 'none';
+        if (pct >= 80) { bg = 'linear-gradient(to top,#10d9a0,#6ee7b7)'; glow = '0 0 10px rgba(52,230,160,.6)'; }
+        else if (pct >= 40) { bg = 'linear-gradient(to top,#f59e0b,#ff9ecb)'; }
+        else if (pct > 0) { bg = 'linear-gradient(to top,#f43f5e,#ff7eb6)'; }
+        barsHTML += `<div class="st-bar ${i === 0 ? 'today' : ''}"><i><em style="height:${h}%;background:${bg};box-shadow:${glow}"></em></i><span>${d.toLocaleDateString('en-US', { weekday: 'narrow' })}</span></div>`;
+      }
+      if (barsHTML !== _standBarsCache) {
+        $('stand7DayBars').innerHTML = barsHTML;
+        _standBarsCache = barsHTML;
+      }
+
+      const weeklyPct = weekGoal > 0 ? Math.round((weekSec / weekGoal) * 100) : 0;
+      let sessionPct = 0;
+      if (timerState.phase === 'overtime') sessionPct = 100;
+      else if (timerState.phase === 'study') {
+        sessionPct = timerState.mode === 'free'
+          ? Math.round(((timerState.elapsedStudySec % 3600) / 3600) * 100)
+          : Math.min(100, Math.round((timerState.elapsedStudySec / timerState.targetStudySec) * 100));
+      } else if (timerState.phase === 'break' && timerState.targetBreakSec > 0) {
+        sessionPct = Math.round(((timerState.targetBreakSec - timerState.remainingBreakSec) / timerState.targetBreakSec) * 100);
+      }
+
+      const off = (circ, pct) => (circ * (1 - Math.max(0, Math.min(100, pct)) / 100)).toFixed(2);
+      $('standRingDaily').setAttribute('stroke-dashoffset', off(364.42, dailyRaw));
+      $('standRingWeekly').setAttribute('stroke-dashoffset', off(276.46, weeklyPct));
+      $('standRingSession').setAttribute('stroke-dashoffset', off(188.50, sessionPct));
+
+      $('standDailyPctText').textContent = `${dailyRaw}%`;
+      $('standWeeklyPctText').textContent = `${weeklyPct}%`;
+      $('standSessionPctText').textContent = `${sessionPct}%`;
+
+      let streak = 0;
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const k = getLocalDateKey(d);
+        const g = getDayGoalSeconds(k);
+        const r = g > 0 ? getDayTotalSeconds(k) / g : 0;
+        if (r >= 0.8) streak++;
+        else if (i === 0) continue;
+        else break;
+      }
+      $('standStreakChip').textContent = `🔥 ${streak}d`;
+    }
+
+    // Sync both Corner Mini-Widget and Document Picture-in-Picture Window
+    function syncMiniWidgets(displayTimeStr) {
+      const noteText = document.getElementById('studyTopicInput')?.value.trim() || '🌸 Ready to focus';
+      const isOvertime = timerState.phase === 'overtime';
+      const phaseLabels = {
+        idle: 'Ready • ' + (timerState.mode === 'free' ? 'Free' : timerState.mode.replace('_', '/')),
+        study: 'Focusing 💖',
+        overtime: 'OVERTIME 🔥',
+        break: 'Break Time ☕',
+        break_done: 'Break Done ✨'
+      };
+
+      // 1. Update In-App Corner Widget
+      const miniTime = document.getElementById('miniTimerDisplay');
+      const miniPhase = document.getElementById('miniPhaseLabel');
+      const miniOvertime = document.getElementById('miniOvertimeTag');
+      const miniNote = document.getElementById('miniNotePreview');
+      const miniPrimary = document.getElementById('miniPrimaryBtn');
+      const miniBreak = document.getElementById('miniBreakBtn');
+
+      if (miniTime) {
+        miniTime.textContent = displayTimeStr;
+        miniPhase.textContent = phaseLabels[timerState.phase] || 'Focus';
+        miniNote.textContent = noteText;
+        miniOvertime.classList.toggle('hidden', !isOvertime);
+
+        if (timerState.phase === 'idle' || timerState.phase === 'break_done') {
+          miniPrimary.textContent = '▶ Start';
+        } else {
+          miniPrimary.textContent = timerState.isRunning ? '⏸ Pause' : '▶ Resume';
+        }
+
+        const showBreak = (timerState.phase === 'study' || timerState.phase === 'overtime') && timerState.mode !== 'free';
+        miniBreak.classList.toggle('hidden', !showBreak);
+      }
+
+      // 2. Update Document PiP Window if open
+      if (timerState.pipWindow && !timerState.pipWindow.closed) {
+        const doc = timerState.pipWindow.document;
+        const pClock = doc.getElementById('pipClock');
+        const pPhase = doc.getElementById('pipPhase');
+        const pNote = doc.getElementById('pipNote');
+        const pBtn = doc.getElementById('pipPrimaryBtn');
+        const pBreakBtn = doc.getElementById('pipBreakBtn');
+        if (pClock) pClock.textContent = displayTimeStr;
+        if (pPhase) pPhase.textContent = phaseLabels[timerState.phase] || 'Focus';
+        if (pNote) pNote.textContent = noteText;
+        if (pBtn) {
+          pBtn.textContent = (timerState.phase === 'idle' || timerState.phase === 'break_done')
+            ? '▶ Start'
+            : (timerState.isRunning ? '⏸ Pause' : '▶ Resume');
+        }
+        if (pBreakBtn) {
+          const showBreak = (timerState.phase === 'study' || timerState.phase === 'overtime') && timerState.mode !== 'free';
+          pBreakBtn.style.display = showBreak ? 'inline-block' : 'none';
+        }
+      }
+    }
+
+    function toggleCornerMiniWidget(show) {
+      const el = document.getElementById('cornerMiniWidget');
+      if (show) {
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    async function openMiniTimerPopout() {
+      // Try true OS-level Always-on-Top Document Picture-in-Picture API first
+      if ('documentPictureInPicture' in window) {
+        try {
+          if (timerState.pipWindow && !timerState.pipWindow.closed) {
+            timerState.pipWindow.focus();
+            return;
+          }
+          const pipWin = await window.documentPictureInPicture.requestWindow({
+            width: 300,
+            height: 185
+          });
+          timerState.pipWindow = pipWin;
+
+          pipWin.document.body.innerHTML = `
+            <div style="margin:0;padding:14px 16px;background:#0D0A12;color:#F8F4FF;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;border:1px solid rgba(255,126,182,0.3);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span id="pipPhase" style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#FFACC7;">🌸 Focus</span>
+                <span style="font-size:12px;">💖</span>
+              </div>
+              <div id="pipClock" style="font-size:36px;font-weight:800;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,#FF7EB6,#B794F4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1;">25:00</div>
+              <div id="pipNote" style="font-size:11px;color:rgba(233,213,255,0.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Ready to focus</div>
+              <div style="display:flex;gap:8px;">
+                <button id="pipPrimaryBtn" style="flex:1;padding:8px 12px;border:none;border-radius:12px;background:linear-gradient(90deg,#EC4899,#8B5CF6);color:#fff;font-weight:700;font-size:12px;cursor:pointer;">▶ Start</button>
+                <button id="pipBreakBtn" style="display:none;padding:8px 12px;border:1px solid rgba(183,148,244,0.4);border-radius:12px;background:rgba(183,148,244,0.2);color:#E9D5FF;font-weight:600;font-size:12px;cursor:pointer;">☕ Break</button>
+              </div>
+            </div>
+          `;
+          pipWin.document.body.style.margin = '0';
+          pipWin.document.getElementById('pipPrimaryBtn').onclick = () => handlePrimaryTimerAction();
+          pipWin.document.getElementById('pipBreakBtn').onclick = () => startBreakPhase();
+
+          updateTimerUI();
+          showToast('Always-on-top Mini Timer popped out! 🪟✨', 'pink');
+          return;
+        } catch (err) {
+          console.info('PiP unavailable in this context, using corner mini-widget:', err);
+        }
+      }
+
+      // Smooth fallback: Corner Floating Mini-Widget
+      toggleCornerMiniWidget(true);
+      updateTimerUI();
+      showToast('Corner Mini-Timer activated! 📌', 'pink');
+    }
+
+    /* ==========================================================================
+       5. NAVIGATION & DASHBOARD / CALENDAR / ANALYTICS RENDERING
+       ========================================================================== */
+    function switchView(viewName) {
+      currentView = viewName;
+      ['home', 'timer', 'calendar', 'settings'].forEach(v => {
+        const section = document.getElementById(`view-${v}`);
+        if (section) section.classList.toggle('hidden', v !== viewName);
+      });
+
+      // Update Desktop Sidebar Active Styles
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.view === viewName;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-semibold bg-gradient-to-r from-pink-500/20 to-purple-500/20 text-white border border-pink-400/30 shadow-md shadow-pink-500/10 transition-all'
+          : 'nav-btn w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-medium text-purple-200/70 hover:text-white hover:bg-white/5 transition-all';
+      });
+
+      // Update Mobile Bottom Dock Active Styles
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.view === viewName;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-[11px] font-bold text-pink-300 bg-pink-500/15'
+          : 'mobile-nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-[11px] font-medium text-purple-200/60';
+      });
+
+      refreshAllViews();
+    }
+
+    function updateSidebarAndHomeLive() {
+      const todayKey = getLocalDateKey(new Date());
+      const loggedSec = getDayTotalSeconds(todayKey);
+      const goalSec = getDayGoalSeconds(todayKey);
+      const pct = goalSec > 0 ? Math.min(100, Math.round((loggedSec / goalSec) * 100)) : 0;
+      const rawPct = goalSec > 0 ? Math.round((loggedSec / goalSec) * 100) : 0;
+
+      // Sidebar mini progress
+      document.getElementById('sidebarProgressPct').textContent = `${rawPct}%`;
+      document.getElementById('sidebarProgressBar').style.width = `${pct}%`;
+      document.getElementById('sidebarLoggedText').textContent = `${(loggedSec / 3600).toFixed(1)}h studied`;
+      document.getElementById('sidebarGoalText').textContent = `Goal: ${(goalSec / 3600).toFixed(1)}h`;
+
+      // Home Ring
+      const RING_CIRC = 464.96;
+      const ringEl = document.getElementById('homeRingCircle');
+      if (ringEl) {
+        ringEl.setAttribute('stroke-dashoffset', (RING_CIRC * (1 - pct / 100)).toFixed(2));
+        document.getElementById('homeRingPercent').textContent = `${rawPct}%`;
+        document.getElementById('homeRingHours').textContent = `${formatHumanHours(loggedSec)} / ${(goalSec / 3600).toFixed(1)}h`;
+        document.getElementById('homeGoalCaption').textContent = `Target: ${(goalSec / 3600).toFixed(1)} hours`;
+
+        const remSec = Math.max(0, goalSec - loggedSec);
+        document.getElementById('homeRemainingText').textContent = remSec === 0
+          ? 'Daily goal crushed! ✨💖'
+          : `${formatHumanHours(remSec)} remaining today`;
+
+        const badge = document.getElementById('homeStatusBadge');
+        if (rawPct >= 100) {
+          badge.textContent = 'Crushed 💖✨';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+        } else if (rawPct >= 80) {
+          badge.textContent = 'Goal Reached 🟢';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-200 border border-emerald-400/25';
+        } else if (rawPct >= 40) {
+          badge.textContent = 'Halfway There 🟡';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-200 border border-amber-400/25';
+        } else if (rawPct > 0) {
+          badge.textContent = 'Warming Up 🔴';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-200 border border-rose-400/25';
+        } else {
+          badge.textContent = 'Ready 🌸';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-pink-200 border border-pink-300/20';
+        }
+      }
+
+      if (standRuntime.active) {
+        updateTimerUI();
+      }
+    }
+
+    function renderHomeDashboard() {
+      const now = new Date();
+      document.getElementById('homeDateSubtitle').innerHTML = `<span>🌷</span> <span>${now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>`;
+
+      updateSidebarAndHomeLive();
+
+      // Calculate Last 7 Days for Weekly Pace & Bar Chart
+      const barsContainer = document.getElementById('homeWeeklyBars');
+      barsContainer.innerHTML = '';
+
+      let weekLoggedSec = 0;
+      let weekGoalSec = 0;
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const key = getLocalDateKey(d);
+        const sec = getDayTotalSeconds(key);
+        const goal = getDayGoalSeconds(key);
+        weekLoggedSec += sec;
+        weekGoalSec += goal;
+
+        const pct = goal > 0 ? Math.round((sec / goal) * 100) : 0;
+        const clampedHeight = Math.max(8, Math.min(100, pct));
+        const dayLabel = d.toLocaleDateString('en-US', { weekday: 'short' });
+        const isToday = i === 0;
+
+        let barGradient = 'bg-slate-700/70';
+        if (pct >= 80) barGradient = 'bg-gradient-to-t from-emerald-500 to-teal-300 shadow-md shadow-emerald-500/20';
+        else if (pct >= 40) barGradient = 'bg-gradient-to-t from-amber-500 to-pink-300';
+        else if (pct > 0) barGradient = 'bg-gradient-to-t from-rose-500 to-pink-400';
+
+        barsContainer.innerHTML += `
+          <div class="flex flex-col items-center h-full justify-end group">
+            <span class="text-[10px] font-semibold text-purple-200/70 mb-1 opacity-80 group-hover:opacity-100 tabular-nums">${pct}%</span>
+            <div class="w-full max-w-[38px] h-24 bg-white/5 rounded-xl p-1 flex items-end overflow-hidden border ${isToday ? 'border-pink-400/50' : 'border-white/5'}">
+              <div class="w-full rounded-lg ${barGradient} transition-all duration-500" style="height: ${clampedHeight}%"></div>
+            </div>
+            <span class="text-[11px] mt-1.5 font-medium ${isToday ? 'text-pink-300 font-bold' : 'text-purple-200/60'}">${dayLabel}</span>
+          </div>
+        `;
+      }
+
+      const weeklyPct = weekGoalSec > 0 ? Math.round((weekLoggedSec / weekGoalSec) * 100) : 0;
+      document.getElementById('weeklyPaceRatioLabel').textContent = `${weeklyPct}% of 7-day goal`;
+      document.getElementById('weeklyPaceBarFill').style.width = `${Math.min(100, weeklyPct)}%`;
+
+      const paceBadge = document.getElementById('weeklyPaceBadge');
+      const slackingMsg = document.getElementById('weeklySlackingMessage');
+      if (weeklyPct >= 90) {
+        paceBadge.innerHTML = `<span>🔥</span> <span>Crushing Weekly Pace</span>`;
+        paceBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 flex items-center gap-1.5';
+        slackingMsg.textContent = 'Incredible consistency! You are right on top of your weekly target 💖';
+      } else if (weeklyPct >= 65) {
+        paceBadge.innerHTML = `<span>🌸</span> <span>Solid Momentum</span>`;
+        paceBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-pink-500/20 text-pink-200 border border-pink-400/30 flex items-center gap-1.5';
+        slackingMsg.textContent = 'Great rhythm! One strong focus block today keeps your streak glowing ✨';
+      } else if (weeklyPct >= 35) {
+        paceBadge.innerHTML = `<span>🌷</span> <span>Slightly Behind Pace</span>`;
+        paceBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30 flex items-center gap-1.5';
+        slackingMsg.textContent = 'A little behind your weekly curve — a 50-minute session now will boost your bar!';
+      } else {
+        paceBadge.innerHTML = `<span>🥀</span> <span>Slacking Alert</span>`;
+        paceBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/35 flex items-center gap-1.5';
+        slackingMsg.textContent = 'Your weekly bar is looking low — start a quick 25m timer to get back on track 🎀';
+      }
+
+      // Compute Streak, 30-Day Consistency, and All-Time Hours
+      let streak = 0;
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const key = getLocalDateKey(d);
+        const sec = getDayTotalSeconds(key);
+        const goal = getDayGoalSeconds(key);
+        const ratio = goal > 0 ? sec / goal : 0;
+        if (ratio >= 0.8) {
+          streak++;
+        } else if (i === 0) {
+          continue;
+        } else {
+          break;
+        }
+      }
+      document.getElementById('statStreakValue').textContent = `${streak} ${streak === 1 ? 'Day' : 'Days'}`;
+
+      const todayKey = getLocalDateKey(now);
+      const todaySessions = appState.days[todayKey]?.sessions || [];
+      document.getElementById('statTodaySessions').textContent = todaySessions.length;
+
+      let sum30Ratio = 0;
+      let countedDays = 0;
+      for (let i = 0; i < 30; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const key = getLocalDateKey(d);
+        if (appState.days[key] || i === 0) {
+          const sec = getDayTotalSeconds(key);
+          const goal = getDayGoalSeconds(key);
+          sum30Ratio += goal > 0 ? Math.min(1, sec / goal) : 0;
+          countedDays++;
+        }
+      }
+      const consistencyPct = countedDays > 0 ? Math.round((sum30Ratio / countedDays) * 100) : 0;
+      document.getElementById('statConsistencyScore').textContent = `${consistencyPct}%`;
+
+      let allTimeSec = 0;
+      Object.keys(appState.days).forEach(k => {
+        allTimeSec += getDayTotalSeconds(k);
+      });
+      document.getElementById('statTotalHours').textContent = `${(allTimeSec / 3600).toFixed(1)}h`;
+
+      // Today's Study Journal List
+      const listEl = document.getElementById('homeTodaySessionsList');
+      if (todaySessions.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 rounded-2xl bg-white/[0.03] border border-dashed border-pink-300/20">
+            <p class="text-sm text-purple-200/70">No sessions logged yet today 🌸</p>
+            <button onclick="switchView('timer')" class="mt-2 text-xs font-semibold text-pink-300 hover:underline">Start your first session →</button>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = [...todaySessions].reverse().map(s => {
+          const startStr = new Date(s.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const otBadge = s.overtimeSeconds > 0
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-500/20 text-pink-300">+${Math.round(s.overtimeSeconds / 60)}m OT</span>`
+            : '';
+          return `
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/5 border border-white/5 hover:border-pink-300/20 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500/25 to-purple-500/25 border border-pink-400/25 flex items-center justify-center text-sm shrink-0">💖</div>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-white truncate">${escapeHTML(s.note)}</p>
+                  <p class="text-[11px] text-purple-200/60">${startStr} • ${s.mode}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${otBadge}
+                <span class="px-3 py-1 rounded-xl bg-white/5 text-xs font-bold text-pink-200 tabular-nums">${formatHumanHours(s.durationSeconds)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function render14DayAnalytics() {
+      const chartEl = document.getElementById('analytics14DayChart');
+      chartEl.innerHTML = '';
+      const now = new Date();
+
+      let total14Sec = 0;
+      let bestDay = { label: '—', sec: 0 };
+      let daysHit80 = 0;
+
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const key = getLocalDateKey(d);
+        const sec = getDayTotalSeconds(key);
+        const goalSec = getDayGoalSeconds(key);
+        const pct = goalSec > 0 ? Math.round((sec / goalSec) * 100) : 0;
+
+        total14Sec += sec;
+        if (pct >= 80) daysHit80++;
+        if (sec > bestDay.sec) {
+          bestDay = {
+            label: `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} (${(sec / 3600).toFixed(1)}h)`,
+            sec
+          };
+        }
+
+        const barHeight = Math.max(6, Math.min(100, pct));
+        let fillClass = 'bg-slate-700/70';
+        if (pct >= 80) fillClass = 'bg-gradient-to-t from-emerald-500 to-teal-300';
+        else if (pct >= 40) fillClass = 'bg-gradient-to-t from-amber-500 to-pink-300';
+        else if (pct > 0) fillClass = 'bg-gradient-to-t from-rose-500 to-pink-400';
+
+        chartEl.innerHTML += `
+          <div class="flex flex-col items-center h-full justify-end group cursor-pointer" onclick="selectCalendarDay('${key}')">
+            <span class="text-[9px] text-purple-200/70 opacity-0 group-hover:opacity-100 transition mb-1 tabular-nums">${(sec / 3600).toFixed(1)}h</span>
+            <div class="w-full h-32 bg-white/[0.04] rounded-xl p-0.5 flex items-end overflow-hidden border border-white/5">
+              <div class="w-full rounded-lg ${fillClass} transition-all duration-500" style="height: ${barHeight}%"></div>
+            </div>
+            <span class="text-[9px] text-purple-200/55 mt-1.5">${d.getDate()}</span>
+          </div>
+        `;
+      }
+
+      document.getElementById('analytics14Total').textContent = `${(total14Sec / 3600).toFixed(1)} hrs`;
+      document.getElementById('analytics14Avg').textContent = `${(total14Sec / 3600 / 14).toFixed(1)} hrs / day`;
+      document.getElementById('analytics14Best').textContent = bestDay.sec > 0 ? bestDay.label : '—';
+
+      const verdictEl = document.getElementById('analyticsVerdictPill');
+      if (daysHit80 >= 10) {
+        verdictEl.textContent = `🔥 Unstoppable (${daysHit80}/14 days ≥ 80%)`;
+        verdictEl.className = 'px-4 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35';
+      } else if (daysHit80 >= 6) {
+        verdictEl.textContent = `🌸 Balanced Pace (${daysHit80}/14 days ≥ 80%)`;
+        verdictEl.className = 'px-4 py-1.5 rounded-full text-xs font-semibold bg-pink-500/20 text-pink-200 border border-pink-400/35';
+      } else {
+        verdictEl.textContent = `🥀 Slacking Warning (${daysHit80}/14 days ≥ 80%)`;
+        verdictEl.className = 'px-4 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/35';
+      }
+    }
+
+    /* ==========================================================================
+       6. CALENDAR & DAY INSPECTOR (these were missing before)
+       ========================================================================== */
+    function renderCalendarAndAnalytics() {
+      renderCalendarGrid();
+      renderSelectedDay();
+      render14DayAnalytics();
+    }
+
+    function renderCalendarGrid() {
+      const y = calendarMonthDate.getFullYear();
+      const m = calendarMonthDate.getMonth();
+      document.getElementById('calendarMonthTitle').textContent =
+        new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      const firstWeekday = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const todayKey = getLocalDateKey(new Date());
+      let html = '';
+
+      for (let i = 0; i < firstWeekday; i++) html += '<div></div>';
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = getLocalDateKey(new Date(y, m, day));
+        const isFuture = key > todayKey;
+        const sec = getDayTotalSeconds(key);
+        const goal = getDayGoalSeconds(key);
+        const pct = goal > 0 ? Math.round((sec / goal) * 100) : 0;
+
+        let cls = 'bg-slate-800/60 text-slate-300 border-white/5';
+        if (isFuture) cls = 'bg-white/[0.02] text-purple-200/35 border-white/5';
+        else if (pct >= 100) cls = 'bg-gradient-to-br from-emerald-500/40 to-pink-500/35 text-white border-pink-300/50';
+        else if (pct >= 80) cls = 'bg-emerald-500/30 text-emerald-100 border-emerald-400/40';
+        else if (pct >= 40) cls = 'bg-amber-500/25 text-amber-100 border-amber-400/35';
+        else if (pct > 0) cls = 'bg-rose-500/25 text-rose-100 border-rose-400/35';
+
+        const ring = key === selectedCalendarDateKey ? 'ring-2 ring-pink-400' : '';
+        const today = key === todayKey ? 'outline outline-1 outline-pink-300/70' : '';
+        html += `
+          <button onclick="selectCalendarDay('${key}')" class="aspect-square rounded-xl sm:rounded-2xl border flex flex-col items-center justify-center text-xs sm:text-sm font-semibold transition hover:scale-[1.04] ${cls} ${ring} ${today}">
+            <span>${day}</span>
+            ${(!isFuture && pct >= 100) ? '<span class="text-[9px] leading-none">✨</span>' : ''}
+          </button>`;
+      }
+      document.getElementById('calendarGrid').innerHTML = html;
+    }
+
+    function renderSelectedDay() {
+      const key = selectedCalendarDateKey;
+      const todayKey = getLocalDateKey(new Date());
+      const dateObj = parseDateKey(key);
+
+      document.getElementById('selectedDayTitle').textContent =
+        dateObj.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+      document.getElementById('selectedDayBadge').textContent =
+        key === todayKey ? 'Today' : (key > todayKey ? 'Upcoming' : 'Past Day');
+
+      const sec = getDayTotalSeconds(key);
+      const goal = getDayGoalSeconds(key);
+      const pct = goal > 0 ? Math.round((sec / goal) * 100) : 0;
+      document.getElementById('selectedDayStatsText').textContent = `${formatHumanHours(sec)} / ${(goal / 3600).toFixed(1)}h goal`;
+      document.getElementById('selectedDayPctText').textContent = `${pct}%`;
+      document.getElementById('selectedDayProgressBar').style.width = `${Math.min(100, pct)}%`;
+
+      const sessions = appState.days[key]?.sessions || [];
+      const listEl = document.getElementById('selectedDaySessionsList');
+      if (sessions.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-6 rounded-2xl bg-white/[0.03] border border-dashed border-pink-300/20 text-xs text-purple-200/65">No sessions on this day 🌸</div>';
+        return;
+      }
+      listEl.innerHTML = sessions.map((s, idx) => {
+        const t = new Date(s.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const ot = s.overtimeSeconds > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-pink-500/20 text-pink-300">+${Math.round(s.overtimeSeconds / 60)}m</span>` : '';
+        return `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white/5 border border-white/5">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-white truncate">${escapeHTML(s.note)}</p>
+              <p class="text-[11px] text-purple-200/60">${t} • ${escapeHTML(s.mode || '')}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${ot}
+              <span class="px-2.5 py-1 rounded-xl bg-white/5 text-xs font-bold text-pink-200 tabular-nums">${formatHumanHours(s.durationSeconds)}</span>
+              <button onclick="deleteSessionEntry('${key}', ${idx})" title="Delete" class="px-2 py-1 rounded-lg text-xs text-rose-300/80 hover:bg-rose-500/20">🗑</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function selectCalendarDay(key) {
+      selectedCalendarDateKey = key;
+      const d = parseDateKey(key);
+      calendarMonthDate = new Date(d.getFullYear(), d.getMonth(), 1);
+      renderCalendarGrid();
+      renderSelectedDay();
+    }
+
+    function changeCalendarMonth(delta) {
+      calendarMonthDate = new Date(calendarMonthDate.getFullYear(), calendarMonthDate.getMonth() + delta, 1);
+      renderCalendarGrid();
+    }
+
+    function goToTodayCalendar() {
+      calendarMonthDate = new Date();
+      selectedCalendarDateKey = getLocalDateKey(new Date());
+      renderCalendarGrid();
+      renderSelectedDay();
+    }
+
+    /* ==========================================================================
+       7. SETTINGS, GOAL UPDATES (TODAY+FUTURE ONLY), CUSTOM RINGTONES & BACKUP
+       ========================================================================== */
+    function renderSettingsView() {
+      const g = appState.settings.currentDailyGoalHours;
+      document.getElementById('dailyGoalSlider').value = g;
+      document.getElementById('settingsGoalDisplay').textContent = `${g.toFixed(1)} hrs / day`;
+      document.getElementById('masterVolumeSlider').value = appState.settings.volume ?? 0.8;
+
+      document.getElementById('studySoundSelect').value = appState.settings.studySound;
+      document.getElementById('breakSoundSelect').value = appState.settings.breakSound;
+
+      const studyLabel = document.getElementById('customStudyFileLabel');
+      const clearStudyBtn = document.getElementById('clearCustomStudyBtn');
+      if (appState.settings.customStudyFileName) {
+        studyLabel.textContent = `🎵 Active: ${appState.settings.customStudyFileName}`;
+        clearStudyBtn.classList.remove('hidden');
+      } else {
+        studyLabel.textContent = 'No custom file uploaded';
+        clearStudyBtn.classList.add('hidden');
+      }
+
+      const breakLabel = document.getElementById('customBreakFileLabel');
+      const clearBreakBtn = document.getElementById('clearCustomBreakBtn');
+      if (appState.settings.customBreakFileName) {
+        breakLabel.textContent = `🎵 Active: ${appState.settings.customBreakFileName}`;
+        clearBreakBtn.classList.remove('hidden');
+      } else {
+        breakLabel.textContent = 'No custom file uploaded';
+        clearBreakBtn.classList.add('hidden');
+      }
+
+      populateCloudSettingsFields();
+    }
+
+    function previewGoalSlider(val) {
+      document.getElementById('settingsGoalDisplay').textContent = `${parseFloat(val).toFixed(1)} hrs / day`;
+    }
+
+    // Updates goal ONLY for today and future dates; past days retain their own stored goalSeconds!
+    function saveNewDailyGoal() {
+      const newHours = parseFloat(document.getElementById('dailyGoalSlider').value);
+      appState.settings.currentDailyGoalHours = newHours;
+
+      const todayKey = getLocalDateKey(new Date());
+      const todayRec = ensureDayRecord(todayKey);
+      todayRec.goalSeconds = Math.round(newHours * 3600);
+
+      // Update any future date entries if they exist, never touch dates < todayKey
+      Object.keys(appState.days).forEach(k => {
+        if (k >= todayKey) {
+          appState.days[k].goalSeconds = Math.round(newHours * 3600);
+        }
+      });
+
+      saveAppState();
+      refreshAllViews();
+      showToast(`Goal updated to ${newHours.toFixed(1)}h for today & future days! ✨`, 'pink');
+    }
+
+    function updateMasterVolume(val) {
+      appState.settings.volume = parseFloat(val);
+      saveAppState();
+    }
+
+    function selectBuiltinSound(slot, value) {
+      if (slot === 'study') appState.settings.studySound = value;
+      else appState.settings.breakSound = value;
+      saveAppState();
+      playConfiguredRingtone(slot);
+    }
+
+    async function handleCustomAudioUpload(slot, event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        await saveCustomAudioBlob(slot, file);
+        if (slot === 'study') {
+          appState.settings.studySound = 'custom';
+          appState.settings.customStudyFileName = file.name;
+        } else {
+          appState.settings.breakSound = 'custom';
+          appState.settings.customBreakFileName = file.name;
+        }
+        saveAppState();
+        renderSettingsView();
+        playConfiguredRingtone(slot);
+        showToast(`Saved custom ${slot} ringtone: ${file.name} 🎵`, 'pink');
+      } catch (err) {
+        showToast('Could not store audio file. Try a smaller MP3/WAV.', 'rose');
+      }
+      event.target.value = '';
+    }
+
+    async function clearCustomAudio(slot) {
+      await deleteCustomAudioBlob(slot);
+      if (slot === 'study') {
+        appState.settings.customStudyFileName = '';
+        appState.settings.studySound = 'sakura_harp';
+      } else {
+        appState.settings.customBreakFileName = '';
+        appState.settings.breakSound = 'crystal_bell';
+      }
+      saveAppState();
+      renderSettingsView();
+      showToast('Reverted to built-in chime 🌸', 'purple');
+    }
+
+    // Manual Session Entry & Deletion
+    function openManualLogModal() {
+      const dateObj = parseDateKey(selectedCalendarDateKey);
+      document.getElementById('manualLogDateLabel').textContent = `Logging for ${dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`;
+      document.getElementById('manualLogModal').classList.remove('hidden');
+    }
+
+    function closeManualLogModal() {
+      document.getElementById('manualLogModal').classList.add('hidden');
+    }
+
+    function submitManualLog() {
+      const mins = parseInt(document.getElementById('manualMinutesInput').value, 10);
+      if (!mins || mins < 1) {
+        showToast('Please enter at least 1 minute.', 'rose');
+        return;
+      }
+      const note = document.getElementById('manualNoteInput').value.trim() || 'Manual Study Entry';
+      const dayRec = ensureDayRecord(selectedCalendarDateKey);
+      dayRec.sessions.push({
+        id: 'manual_' + Date.now(),
+        startTime: new Date().toISOString(),
+        endTime: new Date().toISOString(),
+        durationSeconds: mins * 60,
+        overtimeSeconds: 0,
+        note,
+        mode: 'Manual Entry'
+      });
+      saveAppState();
+      closeManualLogModal();
+      document.getElementById('manualNoteInput').value = '';
+      refreshAllViews();
+      showToast(`Added ${mins}m study session! 💖`, 'emerald');
+    }
+
+    function deleteSessionEntry(dateKey, index) {
+      const dayRec = appState.days[dateKey];
+      if (!dayRec) return;
+      dayRec.sessions.splice(index, 1);
+      saveAppState();
+      refreshAllViews();
+      showToast('Session removed.', 'purple');
+    }
+
+    // Backup Export / Import / Demo / Reset
+    function exportBackupJSON() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sakura-focus-backup-${getLocalDateKey(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded! 💾✨', 'emerald');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.days || !parsed.settings) throw new Error('Invalid format');
+          appState = {
+            settings: { ...defaultState.settings, ...parsed.settings },
+            days: parsed.days
+          };
+          saveAppState();
+          refreshAllViews();
+          showToast('Backup restored successfully! 🌸', 'emerald');
+        } catch (err) {
+          showToast('Invalid backup file.', 'rose');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function loadSampleDemoData() {
+      const now = new Date();
+      const topics = [
+        'Algorithms & Dynamic Programming',
+        'System Design Architecture Notes',
+        'Organic Chemistry Reaction Mechanisms',
+        'Linear Algebra Eigenvalues Practice',
+        'Research Paper Reading & Summary',
+        'UI/UX Case Study & Prototyping'
+      ];
+      const sampleRatios = [1.08, 0.92, 0.55, 0.25, 1.0, 0.0, 0.88, 1.12, 0.65, 0.95, 0.3, 1.05, 0.85, 0.45];
+
+      for (let i = 1; i <= 14; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const key = getLocalDateKey(d);
+        const ratio = sampleRatios[(i - 1) % sampleRatios.length];
+        const goalSec = 6 * 3600;
+        const totalSec = Math.round(goalSec * ratio);
+
+        const sessions = [];
+        if (totalSec > 0) {
+          const half = Math.floor(totalSec / 2);
+          sessions.push({
+            id: `demo_${key}_1`,
+            startTime: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 0).toISOString(),
+            endTime: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0).toISOString(),
+            durationSeconds: half,
+            overtimeSeconds: 0,
+            note: topics[i % topics.length],
+            mode: '50/10 Deep Focus'
+          });
+          sessions.push({
+            id: `demo_${key}_2`,
+            startTime: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 16, 30).toISOString(),
+            endTime: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 19, 0).toISOString(),
+            durationSeconds: totalSec - half,
+            overtimeSeconds: ratio > 1 ? 600 : 0,
+            note: topics[(i + 2) % topics.length],
+            mode: '25/5 Pomodoro'
+          });
+        }
+        appState.days[key] = { goalSeconds: goalSec, sessions };
+      }
+      saveAppState();
+      refreshAllViews();
+      showToast('Loaded 14 days of sample study history! ✨', 'pink');
+    }
+
+    function promptResetAllData() {
+      document.getElementById('confirmResetModal').classList.remove('hidden');
+    }
+
+    function executeResetAllData() {
+      appState = structuredClone(defaultState);
+      saveAppState();
+      document.getElementById('confirmResetModal').classList.add('hidden');
+      refreshAllViews();
+      showToast('All study history cleared.', 'purple');
+    }
+
+    /* ==========================================================================
+       8. UTILITIES & INITIALIZATION
+       ========================================================================== */
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, tone = 'pink') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const tones = {
+        pink: 'border-pink-400/40 bg-[#1D1528]/95 text-pink-100',
+        purple: 'border-purple-400/40 bg-[#1D1528]/95 text-purple-100',
+        emerald: 'border-emerald-400/40 bg-[#132220]/95 text-emerald-100',
+        rose: 'border-rose-400/40 bg-[#26141C]/95 text-rose-100'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border backdrop-blur-xl shadow-2xl text-xs font-semibold flex items-center justify-between gap-3 transition-all duration-300 ${tones[tone] || tones.pink}`;
+      toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function refreshAllViews() {
+      updateTimerUI();
+      renderHomeDashboard();
+      renderCalendarAndAnalytics();
+      renderSettingsView();
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      ensureDayRecord(getLocalDateKey(new Date()));
+      saveAppState(true);
+      switchView('home');
+      autoInitCloudSyncIfSaved();
+    });
+
+    /* ==========================================================================
+       9. REAL-TIME FIREBASE CLOUD AUTO-SYNC ENGINE (PC <-> iPHONE)
+       ========================================================================== */
+    const cloudRuntime = {
+      connected: false,
+      db: null,
+      docRef: null,
+      unsubscribe: null,
+      firestoreMod: null,
+      isApplyingRemote: false
+    };
+
+    function parseFirebaseConfigInput(rawText) {
+      const cleaned = rawText.trim();
+      if (!cleaned) return null;
+      // Extract key-value pairs cleanly whether pasted as JSON or JS `const firebaseConfig = { ... }`
+      const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
+      const extracted = {};
+      keys.forEach(k => {
+        const regex = new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`);
+        const match = cleaned.match(regex);
+        if (match && match[1]) {
+          extracted[k] = match[1].trim();
+        }
+      });
+      if (!extracted.apiKey || !extracted.projectId) {
+        return null;
+      }
+      return extracted;
+    }
+
+    function updateCloudStatusUI(status, detailText) {
+      const dot = document.getElementById('cloudStatusDot');
+      const text = document.getElementById('cloudStatusText');
+      const disconnectBtn = document.getElementById('disconnectCloudBtn');
+      const standPill = document.getElementById('standSyncPill');
+      const standDot = document.getElementById('standSyncDot');
+      const standText = document.getElementById('standSyncText');
+
+      if (!dot || !text) return;
+
+      if (status === 'connected') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = detailText || 'Synced with Cloud ✨';
+        disconnectBtn?.classList.remove('hidden');
+        if (standPill) {
+          standPill.classList.remove('hidden');
+          standDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          standText.textContent = 'Cloud Synced';
+        }
+      } else if (status === 'syncing') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping';
+        text.textContent = detailText || 'Syncing...';
+      } else if (status === 'error') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+        text.textContent = detailText || 'Sync Error';
+        disconnectBtn?.classList.remove('hidden');
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        text.textContent = 'Offline Local Only';
+        disconnectBtn?.classList.add('hidden');
+        standPill?.classList.add('hidden');
+      }
+    }
+
+    function populateCloudSettingsFields() {
+      try {
+        const savedRaw = localStorage.getItem(CLOUD_CFG_KEY);
+        if (!savedRaw) return;
+        const parsed = JSON.parse(savedRaw);
+        const cfgBox = document.getElementById('firebaseConfigInput');
+        const passBox = document.getElementById('syncPasscodeInput');
+        if (cfgBox && !cfgBox.value && parsed.config) {
+          cfgBox.value = JSON.stringify(parsed.config, null, 2);
+        }
+        if (passBox && !passBox.value && parsed.passcode) {
+          passBox.value = parsed.passcode;
+        }
+      } catch (e) {}
+    }
+
+    async function connectCloudSyncFromUI() {
+      const rawCfg = document.getElementById('firebaseConfigInput')?.value || '';
+      const rawPass = document.getElementById('syncPasscodeInput')?.value || '';
+      const config = parseFirebaseConfigInput(rawCfg);
+      const passcode = rawPass.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+
+      if (!config) {
+        showToast('Please paste a valid Firebase config containing apiKey & projectId.', 'rose');
+        return;
+      }
+      if (!passcode || passcode.length < 4) {
+        showToast('Please enter a secret Sync Room Passcode (at least 4 characters).', 'rose');
+        return;
+      }
+
+      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ config, passcode }));
+      await initFirebaseCloudBridge(config, passcode, true);
+    }
+
+    async function autoInitCloudSyncIfSaved() {
+      try {
+        const savedRaw = localStorage.getItem(CLOUD_CFG_KEY);
+        if (!savedRaw) return;
+        const { config, passcode } = JSON.parse(savedRaw);
+        if (config && passcode) {
+          await initFirebaseCloudBridge(config, passcode, false);
+        }
+      } catch (e) {}
+    }
+
+    async function initFirebaseCloudBridge(config, passcode, showFeedback = false) {
+      try {
+        updateCloudStatusUI('syncing', 'Connecting to Cloud...');
+        const appMod = await import('https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js');
+        const fsMod = await import('https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js');
+        cloudRuntime.firestoreMod = fsMod;
+
+        const existingApps = appMod.getApps();
+        const fbApp = existingApps.length > 0 ? existingApps[0] : appMod.initializeApp(config);
+        const db = fsMod.getFirestore(fbApp);
+        const docRef = fsMod.doc(db, 'sakura_users', passcode);
+
+        if (cloudRuntime.unsubscribe) {
+          cloudRuntime.unsubscribe();
+        }
+
+        cloudRuntime.db = db;
+        cloudRuntime.docRef = docRef;
+        cloudRuntime.connected = true;
+
+        // Initial check: merge local and remote cleanly so neither device loses data
+        const snap = await fsMod.getDoc(docRef);
+        if (snap.exists()) {
+          const remoteData = snap.data();
+          mergeRemoteStateIntoLocal(remoteData);
+        }
+        await pushStateToCloud();
+
+        // Real-time listener for instant PC <-> iPhone updates
+        cloudRuntime.unsubscribe = fsMod.onSnapshot(docRef, (docSnap) => {
+          if (!docSnap.exists() || cloudRuntime.isApplyingRemote) return;
+          const remote = docSnap.data();
+          if (remote && remote.updatedAt && remote.updatedAt > (appState.updatedAt || 0)) {
+            cloudRuntime.isApplyingRemote = true;
+            mergeRemoteStateIntoLocal(remote);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            refreshAllViews();
+            cloudRuntime.isApplyingRemote = false;
+            updateCloudStatusUI('connected', `Synced (${passcode})`);
+          }
+        }, (err) => {
+          console.error('Snapshot listener error:', err);
+          updateCloudStatusUI('error', 'Check Firestore Rules');
+        });
+
+        updateCloudStatusUI('connected', `Synced (${passcode})`);
+        if (showFeedback) {
+          showToast('Cloud Auto-Sync connected! PC & iPhone are now linked ☁️💖', 'emerald');
+        }
+      } catch (err) {
+        console.error('Firebase init failed:', err);
+        cloudRuntime.connected = false;
+        updateCloudStatusUI('error', 'Connection Failed');
+        if (showFeedback) {
+          showToast('Could not connect to Firebase. Check your config keys.', 'rose');
+        }
+      }
+    }
+
+    function mergeRemoteStateIntoLocal(remote) {
+      if (!remote || !remote.days) return;
+      if (remote.settings) {
+        appState.settings = { ...appState.settings, ...remote.settings };
+      }
+      Object.keys(remote.days).forEach(dateKey => {
+        const rDay = remote.days[dateKey];
+        const lDay = appState.days[dateKey];
+        if (!lDay) {
+          appState.days[dateKey] = rDay;
+        } else {
+          // Deduplicate sessions by ID so sessions logged on both devices combine cleanly
+          const seenIds = new Set(lDay.sessions.map(s => s.id));
+          const mergedSessions = [...lDay.sessions];
+          (rDay.sessions || []).forEach(rs => {
+            if (!seenIds.has(rs.id)) {
+              mergedSessions.push(rs);
+            }
+          });
+          appState.days[dateKey] = {
+            goalSeconds: rDay.goalSeconds || lDay.goalSeconds,
+            sessions: mergedSessions
+          };
+        }
+      });
+      appState.updatedAt = Math.max(appState.updatedAt || 0, remote.updatedAt || Date.now());
+    }
+
+    async function pushStateToCloud() {
+      if (!cloudRuntime.connected || !cloudRuntime.docRef || !cloudRuntime.firestoreMod) return;
+      try {
+        await cloudRuntime.firestoreMod.setDoc(cloudRuntime.docRef, {
+          settings: appState.settings,
+          days: appState.days,
+          updatedAt: appState.updatedAt || Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.error('Cloud push failed:', err);
+      }
+    }
+
+    function disconnectCloudSync() {
+      if (cloudRuntime.unsubscribe) {
+        cloudRuntime.unsubscribe();
+        cloudRuntime.unsubscribe = null;
+      }
+      cloudRuntime.connected = false;
+      cloudRuntime.db = null;
+      cloudRuntime.docRef = null;
+      localStorage.removeItem(CLOUD_CFG_KEY);
+      updateCloudStatusUI('offline');
+      showToast('Disconnected from Cloud Sync (local data kept safe).', 'purple');
+    }
+  </script>
+</body>
+</html>
